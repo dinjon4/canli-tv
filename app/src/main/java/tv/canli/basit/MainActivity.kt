@@ -9,6 +9,7 @@ import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -24,10 +25,12 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.PlayerView
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Tek ekranli canli TV. Zamanlayicilarin hepsi "kusak" sayisini yakalar: kanal/link degisince
@@ -52,23 +55,27 @@ class MainActivity : Activity() {
     private var zamanAsimi: Runnable? = null
     private var ekranda = false
 
+    private val saglik = Saglik()
+    private val unut = Unutulma()
+    private var durumMesaji: String? = null  // hata / internet yok yazisi
+    private var bayrakAcik = false
+
     private var internetVar = true
     private var internetBekliyor = false
     private var agGeriCagrisi: ConnectivityManager.NetworkCallback? = null
 
     private var panelAcik = false
     private var panelIdx = 0
-    private var sonGeri = 0L
+    private var sonGeri = -10_000L
     private val rakam = RakamGirdisi()
 
-    private var yenileniyor = false
-    private var sonYenilemeDenemesi = 0L
+    private val yenileniyor = AtomicBoolean(false)
+    private var sonYenilemeDenemesi = -SAAT
 
     // ---------------------------------------------------------------- yasam dongusu
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_main)
         oynaticiView = findViewById(R.id.oynatici)
         bant = findViewById(R.id.bant)
@@ -84,9 +91,19 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         ekranda = true
+        oynaticiyiKur()
+        calistir()
+    }
+
+    /** Ekran acilinca ve durdurulmus yayin yeniden baslayinca: zamanlayicilar, ag, yayin. */
+    private fun calistir() {
+        flagAc()
+        durumMesaji = null
+        mesajCiz()
         internetVar = aktifAgVar()
         agKaydet()
-        oynaticiyiKur()
+        unut.basla(an())
+        h.postDelayed(unutulmaGorevi, unut.kalan(an()))
         oynatBaslat()
         if (System.currentTimeMillis() - depo.sonIndirme() > SAAT) yenile()
         h.postDelayed(periyodikYenileme, 6 * SAAT)
@@ -97,15 +114,59 @@ class MainActivity : Activity() {
         h.removeCallbacksAndMessages(null)
         kusak++
         zamanAsimi = null
-        rakam.sifirla()
-        panelAcik = false
-        panel.visibility = View.GONE
-        bant.visibility = View.GONE
+        temizle()
         agKaydiniSil()
         oynaticiView.player = null
         player?.release()
         player = null
         super.onStop()
+    }
+
+    private fun an() = SystemClock.elapsedRealtime()
+
+    private fun temizle() {
+        rakam.sifirla()
+        panelAcik = false
+        panel.visibility = View.GONE
+        bant.visibility = View.GONE
+    }
+
+    private fun flagAc() {
+        if (bayrakAcik) return
+        bayrakAcik = true
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun flagKaldir() {
+        if (!bayrakAcik) return
+        bayrakAcik = false
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    // ---------------------------------------------------------------- unutulma korumasi
+
+    private val unutulmaGorevi = object : Runnable {
+        override fun run() {
+            val d = unut.ilerle(an())
+            mesajCiz()
+            if (d == Unutulma.Durum.DURDU) {
+                durdur()
+                return
+            }
+            h.postDelayed(this, unut.kalan(an()))
+        }
+    }
+
+    /** Hicbir zamanlayici/deneme/indirme kalmaz; yalniz bir tus bekler. */
+    private fun durdur() {
+        h.removeCallbacksAndMessages(null)
+        kusak++
+        zamanAsimi = null
+        temizle()
+        player?.stop()
+        flagKaldir()
+        agKaydiniSil()
+        mesajCiz()
     }
 
     private val periyodikYenileme = object : Runnable {
@@ -128,6 +189,14 @@ class MainActivity : Activity() {
         val p = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(kaynak))
             .setTrackSelector(secici)
+            .setLoadControl(
+                DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(15_000, 25_000, 1_500, 3_000)
+                    .setTargetBufferBytes(32 * 1024 * 1024)
+                    .setPrioritizeTimeOverSizeThresholds(false)
+                    .setBackBuffer(0, false)
+                    .build(),
+            )
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
                 true,
@@ -145,6 +214,8 @@ class MainActivity : Activity() {
                 Player.STATE_BUFFERING -> zamanAsimiKur(kusak)
                 Player.STATE_READY -> {
                     iptalZamanAsimi()
+                    saglik.yayinGeldi(an())
+                    flagAc()
                     if (!internetBekliyor) mesajGizle()
                 }
                 Player.STATE_ENDED -> uriHata()
@@ -156,6 +227,12 @@ class MainActivity : Activity() {
             if (!guncelMi()) return
             val p = player ?: return
             if (hata.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                if (saglik.degisimli(an())) {
+                    iptalZamanAsimi()
+                    kusak++
+                    hepsiBasarisiz(kusak)
+                    return
+                }
                 p.seekToDefaultPosition()
                 p.prepare()
                 zamanAsimiKur(kusak)
@@ -179,6 +256,7 @@ class MainActivity : Activity() {
     private fun oynatBaslat() {
         val kanal = liste.kanallar.getOrNull(idx) ?: return
         kusak++
+        saglik.sifirla()
         oynayanNo = kanal.no
         getSharedPreferences("ayar", MODE_PRIVATE).edit().putInt("no", kanal.no).apply()
         mesajGizle()
@@ -219,16 +297,26 @@ class MainActivity : Activity() {
     /** Oynatma hatasi / 12 sn takilma / yayin bitti: kanalin siradaki linki. */
     private fun uriHata() {
         iptalZamanAsimi()
+        val simdi = an()
+        saglik.kesildi(simdi)
         kusak++
         val k = kusak
+        if (saglik.degisimli(simdi)) {  // cirpinan yayin: sik dongu yerine beklemeye gec
+            hepsiBasarisiz(k)
+            return
+        }
         val sonraki = sira.hataSonrasi(kanalListede()?.uris)
         if (sonraki != null) yukle(k) else hepsiBasarisiz(k)
     }
 
     private fun hepsiBasarisiz(k: Int) {
+        val simdi = an()
         player?.stop()
-        mesajGoster("Bu kanal şu an açılmıyor.\nYukarı/aşağı tuşuyla başka kanala geçebilirsiniz.")
-        if (System.currentTimeMillis() - sonYenilemeDenemesi > 5 * 60_000L) yenile()
+        durumMesaji = "Bu kanal şu an açılmıyor.\nYukarı/aşağı tuşuyla başka kanala geçebilirsiniz."
+        mesajCiz()
+        if (simdi - sonYenilemeDenemesi > 5 * 60_000L) yenile()
+        val bekle = saglik.bekleme(simdi)  // 15 sn, 30 sn, 60 sn...; 10 dk yayin yoksa 5 dk
+        if (saglik.uykuyaGit(simdi)) flagKaldir()
         h.postDelayed({
             if (k != kusak) return@postDelayed
             kusak++
@@ -238,7 +326,7 @@ class MainActivity : Activity() {
             }
             sira.bastan(kanalListede()?.uris)
             yukle(kusak)  // mesaj, yayin gelene dek kalir (sessiz yeniden deneme)
-        }, 15_000)
+        }, bekle)
     }
 
     private fun internetYok() {
@@ -246,8 +334,20 @@ class MainActivity : Activity() {
         internetBekliyor = true
         iptalZamanAsimi()
         kusak++
+        val k = kusak
         player?.stop()
-        mesajGoster("İnternet bağlantısı yok")
+        durumMesaji = "İnternet bağlantısı yok"
+        mesajCiz()
+        saglik.internetYok(an())
+        uykuBekle(k)
+    }
+
+    /** Internet 10 dk yoksa ekran uykuya birakilir. */
+    private fun uykuBekle(k: Int) {
+        h.postDelayed({
+            if (k != kusak || !internetBekliyor) return@postDelayed
+            if (saglik.uykuyaGit(an())) flagKaldir() else uykuBekle(k)
+        }, saglik.uykuKalan(an()))
     }
 
     // ---------------------------------------------------------------- ag
@@ -264,7 +364,7 @@ class MainActivity : Activity() {
             override fun onAvailable(network: Network) {
                 h.post {
                     internetVar = true
-                    if (internetBekliyor) {
+                    if (internetBekliyor && ekranda && unut.durum != Unutulma.Durum.DURDU) {
                         internetBekliyor = false
                         oynatBaslat()
                     }
@@ -273,7 +373,7 @@ class MainActivity : Activity() {
 
             override fun onLost(network: Network) {
                 h.post {
-                    if (!aktifAgVar() && ekranda) internetYok()
+                    if (!aktifAgVar() && ekranda && unut.durum != Unutulma.Durum.DURDU) internetYok()
                 }
             }
         }
@@ -298,19 +398,18 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- liste yenileme
 
     private fun yenile() {
-        if (yenileniyor) return
-        yenileniyor = true
-        sonYenilemeDenemesi = System.currentTimeMillis()
+        if (!yenileniyor.compareAndSet(false, true)) return
+        sonYenilemeDenemesi = an()
         Thread {
             val yeni = try {
                 depo.indir()
             } catch (e: Exception) {
                 null
+            } finally {
+                yenileniyor.set(false)  // handler'dan bagimsiz
             }
-            h.post {
-                yenileniyor = false
-                if (yeni != null) listeyiUygula(yeni)
-            }
+            // onStop sonrasi gelse bile yalniz listeyi gunceller, oynatma baslatmaz
+            if (yeni != null) h.post { listeyiUygula(yeni) }
         }.start()
     }
 
@@ -328,6 +427,18 @@ class MainActivity : Activity() {
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val kod = e.keyCode
+        val sesMi = kod == KeyEvent.KEYCODE_VOLUME_UP || kod == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            kod == KeyEvent.KEYCODE_VOLUME_MUTE
+        if (e.action == KeyEvent.ACTION_DOWN && !(kod == KeyEvent.KEYCODE_BACK && unut.durum == Unutulma.Durum.DURDU)) {
+            val soruydu = unut.durum == Unutulma.Durum.SORUYOR
+            if (unut.tus(an())) {  // durdurulmustu: yayini baslat, tusu yut (ses tusu sisteme gider)
+                calistir()
+                if (!sesMi) return true
+            }
+            if (soruydu) mesajCiz()
+            saglik.tusBasildi()
+            flagAc()
+        }
         val rakamMi = rakamDegeri(kod) != null
         val yonetilen = rakamMi || kod in YONETILEN
         if (!yonetilen) return super.dispatchKeyEvent(e)  // ses tuslari vb. sisteme
@@ -354,7 +465,7 @@ class MainActivity : Activity() {
     }
 
     private fun geri() {
-        val simdi = System.currentTimeMillis()
+        val simdi = an()
         if (simdi - sonGeri < 3000) {
             finish()
         } else {
@@ -467,13 +578,24 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- yazilar
 
-    private fun mesajGoster(metin: String) {
-        mesaj.text = metin
-        mesaj.visibility = View.VISIBLE
+    /** Gorunecek yazi: once unutulma sorusu/durdu yazisi, yoksa hata/internet yazisi. */
+    private fun mesajCiz() {
+        val metin = when (unut.durum) {
+            Unutulma.Durum.SORUYOR -> "İzlemeye devam ediyor musunuz?\nHerhangi bir tuşa basın"
+            Unutulma.Durum.DURDU -> "Yayın durduruldu.\nİzlemek için bir tuşa basın"
+            else -> durumMesaji
+        }
+        if (metin == null) {
+            mesaj.visibility = View.GONE
+        } else {
+            mesaj.text = metin
+            mesaj.visibility = View.VISIBLE
+        }
     }
 
     private fun mesajGizle() {
-        mesaj.visibility = View.GONE
+        durumMesaji = null
+        mesajCiz()
     }
 
     companion object {

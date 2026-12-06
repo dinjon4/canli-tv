@@ -51,4 +51,52 @@ class MantikTest {
         r.sifirla()
         assertNull(r.al())
     }
+
+    @Test fun geriCekilme() {
+        val s = Saglik()
+        s.kesildi(0)
+        assertEquals(15_000L, s.bekleme(1000))
+        assertEquals(30_000L, s.bekleme(2000))
+        assertEquals(60_000L, s.bekleme(3000))
+        assertEquals(60_000L, s.bekleme(4000))
+    }
+
+    @Test fun sayacYalnizKararliOynamadanSonraSifirlanir() {
+        val s = Saglik()
+        s.bekleme(0); s.bekleme(0)
+        s.yayinGeldi(1000); s.kesildi(6000)          // 5 sn: cirpinan link, sifirlanmaz
+        assertEquals(60_000L, s.bekleme(7000))
+        s.yayinGeldi(10_000); s.kesildi(45_000)      // 35 sn kesintisiz: sifirlanir
+        assertEquals(15_000L, s.bekleme(46_000))
+    }
+
+    @Test fun onDakikaYayinYoksaUykuVeBesDakika() {
+        val s = Saglik()
+        s.kesildi(0)
+        assertEquals(false, s.uykuyaGit(599_000))
+        assertEquals(true, s.uykuyaGit(600_000))
+        assertEquals(300_000L, s.bekleme(600_000))
+        s.tusBasildi()
+        assertEquals(false, s.uykuyaGit(700_000))
+    }
+
+    @Test fun hizliLinkDegisimi() {
+        val s = Saglik()
+        for (i in 1..6) assertEquals(false, s.degisimli(i * 1000L))
+        assertEquals(true, s.degisimli(7000))
+        val t = Saglik()
+        for (i in 1..20) assertEquals(false, t.degisimli(i * 20_000L))
+    }
+
+    @Test fun unutulma() {
+        val u = Unutulma(1000, 500)
+        u.basla(0)
+        assertEquals(Unutulma.Durum.IZLIYOR, u.ilerle(999))
+        assertEquals(Unutulma.Durum.SORUYOR, u.ilerle(1000))
+        assertEquals(false, u.tus(1200))               // soru sirasinda tus: izliyor, yutulmaz
+        assertEquals(Unutulma.Durum.SORUYOR, u.ilerle(2200))
+        assertEquals(Unutulma.Durum.DURDU, u.ilerle(2700))
+        assertEquals(true, u.tus(3000))                // durdurulmustu: yut
+        assertEquals(Unutulma.Durum.IZLIYOR, u.durum)
+    }
 }

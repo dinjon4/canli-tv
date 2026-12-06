@@ -85,3 +85,116 @@ class RakamGirdisi {
         metin = ""
     }
 }
+
+/**
+ * Yeniden deneme geri cekilmesi ve yayin sagligi. Zaman (ms, monoton) hep parametreyle gelir.
+ * Geri cekilme sayaci ancak 30 sn kesintisiz oynadiktan sonra sifirlanir (cirpinan linke karsi).
+ */
+class Saglik {
+    private var deneme = 0
+    private var oynamaBasi = -1L
+    private var yokBasi = -1L
+    private val degisimler = ArrayDeque<Long>()
+
+    /** Kanal degisimi / yeniden baslatma. */
+    fun sifirla() {
+        deneme = 0
+        oynamaBasi = -1
+        yokBasi = -1
+        degisimler.clear()
+    }
+
+    /** Tusa basildi: 10 dk "yayin yok" sayaci yeniden baslar. */
+    fun tusBasildi() {
+        yokBasi = -1
+    }
+
+    fun yayinGeldi(simdi: Long) {
+        if (oynamaBasi < 0) oynamaBasi = simdi
+    }
+
+    private fun kararli(simdi: Long) = oynamaBasi >= 0 && simdi - oynamaBasi >= KARARLI_MS
+
+    /** Oynatma hatasi / takilma. */
+    fun kesildi(simdi: Long) {
+        if (kararli(simdi)) {
+            deneme = 0
+            yokBasi = -1
+        }
+        oynamaBasi = -1
+        if (yokBasi < 0) yokBasi = simdi
+    }
+
+    fun internetYok(simdi: Long) {
+        if (yokBasi < 0) yokBasi = simdi
+    }
+
+    /** Link/BehindLiveWindow degisimi kaydi; son 60 sn'de 6'dan fazlaysa true (vazgec, beklemeye gec). */
+    fun degisimli(simdi: Long): Boolean {
+        while (degisimler.isNotEmpty() && simdi - degisimler.first() > PENCERE_MS) degisimler.removeFirst()
+        degisimler.addLast(simdi)
+        return degisimler.size > EN_COK_DEGISIM
+    }
+
+    /** 10 dk boyunca (kararli yayin olmadan) yayin gelmediyse ekran uykuya birakilabilir. */
+    fun uykuyaGit(simdi: Long): Boolean = !kararli(simdi) && yokBasi >= 0 && simdi - yokBasi >= UYKU_MS
+
+    fun uykuKalan(simdi: Long): Long =
+        if (yokBasi < 0) UYKU_MS else (yokBasi + UYKU_MS - simdi).coerceAtLeast(1000L)
+
+    /** Hepsi basarisiz olduktan sonraki bekleme: 15, 30, 60 sn...; uyku modunda 5 dk. */
+    fun bekleme(simdi: Long): Long {
+        val b = if (uykuyaGit(simdi)) 300_000L else ADIMLAR[minOf(deneme, ADIMLAR.size - 1)]
+        deneme++
+        return b
+    }
+
+    companion object {
+        const val KARARLI_MS = 30_000L
+        const val PENCERE_MS = 60_000L
+        const val EN_COK_DEGISIM = 6
+        const val UYKU_MS = 600_000L
+        private val ADIMLAR = longArrayOf(15_000L, 30_000L, 60_000L)
+    }
+}
+
+/** Unutulma korumasi: 4 saat tus yok -> soru; 2 dk daha yok -> durdur. */
+class Unutulma(private val izlemeMs: Long = 4 * 3_600_000L, private val soruMs: Long = 120_000L) {
+    enum class Durum { IZLIYOR, SORUYOR, DURDU }
+
+    var durum = Durum.IZLIYOR
+        private set
+    private var damga = 0L
+
+    fun basla(simdi: Long) {
+        durum = Durum.IZLIYOR
+        damga = simdi
+    }
+
+    /** Tus basildi. Durdurulmustuysa true doner: tus yutulmali, yayin yeniden baslamali. */
+    fun tus(simdi: Long): Boolean {
+        val yut = durum == Durum.DURDU
+        durum = Durum.IZLIYOR
+        damga = simdi
+        return yut
+    }
+
+    fun ilerle(simdi: Long): Durum {
+        when (durum) {
+            Durum.IZLIYOR -> if (simdi - damga >= izlemeMs) {
+                durum = Durum.SORUYOR
+                damga = simdi
+            }
+            Durum.SORUYOR -> if (simdi - damga >= soruMs) durum = Durum.DURDU
+            Durum.DURDU -> {}
+        }
+        return durum
+    }
+
+    /** Bir sonraki gecise kalan sure (en az 1 sn). */
+    fun kalan(simdi: Long): Long = when (durum) {
+        Durum.IZLIYOR -> izlemeMs - (simdi - damga)
+        Durum.SORUYOR -> soruMs - (simdi - damga)
+        Durum.DURDU -> Long.MAX_VALUE
+    }.coerceAtLeast(1000L)
+}
