@@ -1,0 +1,487 @@
+package tv.canli.basit
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.BaseAdapter
+import android.widget.ListView
+import android.widget.TextView
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.ui.PlayerView
+
+/**
+ * Tek ekranli canli TV. Zamanlayicilarin hepsi "kusak" sayisini yakalar: kanal/link degisince
+ * kusak artar, eski kanala ait gecikmis is yeni kanali etkilemez.
+ */
+@OptIn(UnstableApi::class)
+class MainActivity : Activity() {
+    private lateinit var depo: ListeDeposu
+    private lateinit var liste: Liste
+    private lateinit var oynaticiView: PlayerView
+    private lateinit var bant: TextView
+    private lateinit var mesaj: TextView
+    private lateinit var panel: ListView
+    private val adaptor = Adaptor()
+    private val h = Handler(Looper.getMainLooper())
+
+    private var player: ExoPlayer? = null
+    private var kusak = 0
+    private var idx = 0                 // secili (bantta gorunen) kanal
+    private var oynayanNo = 0           // gercekten yuklenen kanalin numarasi
+    private var sira = UriSirasi(emptyList())
+    private var zamanAsimi: Runnable? = null
+    private var ekranda = false
+
+    private var internetVar = true
+    private var internetBekliyor = false
+    private var agGeriCagrisi: ConnectivityManager.NetworkCallback? = null
+
+    private var panelAcik = false
+    private var panelIdx = 0
+    private var sonGeri = 0L
+    private val rakam = RakamGirdisi()
+
+    private var yenileniyor = false
+    private var sonYenilemeDenemesi = 0L
+
+    // ---------------------------------------------------------------- yasam dongusu
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContentView(R.layout.activity_main)
+        oynaticiView = findViewById(R.id.oynatici)
+        bant = findViewById(R.id.bant)
+        mesaj = findViewById(R.id.mesaj)
+        panel = findViewById(R.id.panel)
+        panel.adapter = adaptor
+        depo = ListeDeposu(this)
+        liste = depo.yukle()
+        val kayitli = getSharedPreferences("ayar", MODE_PRIVATE).getInt("no", 1)
+        idx = liste.indeksNo(kayitli).coerceAtLeast(0)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ekranda = true
+        internetVar = aktifAgVar()
+        agKaydet()
+        oynaticiyiKur()
+        oynatBaslat()
+        if (System.currentTimeMillis() - depo.sonIndirme() > SAAT) yenile()
+        h.postDelayed(periyodikYenileme, 6 * SAAT)
+    }
+
+    override fun onStop() {
+        ekranda = false
+        h.removeCallbacksAndMessages(null)
+        kusak++
+        zamanAsimi = null
+        rakam.sifirla()
+        panelAcik = false
+        panel.visibility = View.GONE
+        bant.visibility = View.GONE
+        agKaydiniSil()
+        oynaticiView.player = null
+        player?.release()
+        player = null
+        super.onStop()
+    }
+
+    private val periyodikYenileme = object : Runnable {
+        override fun run() {
+            yenile()
+            h.postDelayed(this, 6 * SAAT)
+        }
+    }
+
+    // ---------------------------------------------------------------- oynatici
+
+    private fun oynaticiyiKur() {
+        val kaynak = DefaultHttpDataSource.Factory()
+            .setUserAgent("Mozilla/5.0")
+            .setAllowCrossProtocolRedirects(false)
+            .setConnectTimeoutMs(10_000)
+            .setReadTimeoutMs(10_000)
+        val secici = DefaultTrackSelector(this)
+        secici.setParameters(secici.buildUponParameters().setMaxVideoSize(1920, 1080).build())
+        val p = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(kaynak))
+            .setTrackSelector(secici)
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+                true,
+            )
+            .build()
+        p.addListener(dinleyici)
+        oynaticiView.player = p
+        player = p
+    }
+
+    private val dinleyici = object : Player.Listener {
+        override fun onPlaybackStateChanged(durum: Int) {
+            if (!guncelMi()) return
+            when (durum) {
+                Player.STATE_BUFFERING -> zamanAsimiKur(kusak)
+                Player.STATE_READY -> {
+                    iptalZamanAsimi()
+                    if (!internetBekliyor) mesajGizle()
+                }
+                Player.STATE_ENDED -> uriHata()
+                else -> {}
+            }
+        }
+
+        override fun onPlayerError(hata: PlaybackException) {
+            if (!guncelMi()) return
+            val p = player ?: return
+            if (hata.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                p.seekToDefaultPosition()
+                p.prepare()
+                zamanAsimiKur(kusak)
+                return
+            }
+            if (!aktifAgVar()) {
+                internetYok()
+                return
+            }
+            uriHata()
+        }
+    }
+
+    /** Olay, hala yuklu olan (en son baslatilan) yayina mi ait? Eskiyse yok say. */
+    private fun guncelMi(): Boolean = player?.currentMediaItem?.localConfiguration?.tag == kusak
+
+    private fun kanalSayisi() = if (::liste.isInitialized) liste.kanallar.size else 0
+
+    private fun kanalListede(): Kanal? = liste.kanallar.firstOrNull { it.no == oynayanNo }
+
+    private fun oynatBaslat() {
+        val kanal = liste.kanallar.getOrNull(idx) ?: return
+        kusak++
+        oynayanNo = kanal.no
+        getSharedPreferences("ayar", MODE_PRIVATE).edit().putInt("no", kanal.no).apply()
+        mesajGizle()
+        if (!internetVar) {
+            internetYok()
+            return
+        }
+        internetBekliyor = false
+        sira = UriSirasi(kanal.uris)
+        yukle(kusak)
+    }
+
+    private fun yukle(k: Int) {
+        val p = player ?: return
+        val oge = MediaItem.Builder()
+            .setUri(sira.simdiki())
+            .setMimeType(MimeTypes.APPLICATION_M3U8)
+            .setTag(k)
+            .build()
+        p.setMediaItem(oge)
+        p.prepare()
+        p.playWhenReady = true
+        zamanAsimiKur(k)
+    }
+
+    private fun zamanAsimiKur(k: Int) {
+        iptalZamanAsimi()
+        val r = Runnable { if (k == kusak) uriHata() }
+        zamanAsimi = r
+        h.postDelayed(r, 12_000)
+    }
+
+    private fun iptalZamanAsimi() {
+        zamanAsimi?.let { h.removeCallbacks(it) }
+        zamanAsimi = null
+    }
+
+    /** Oynatma hatasi / 12 sn takilma / yayin bitti: kanalin siradaki linki. */
+    private fun uriHata() {
+        iptalZamanAsimi()
+        kusak++
+        val k = kusak
+        val sonraki = sira.hataSonrasi(kanalListede()?.uris)
+        if (sonraki != null) yukle(k) else hepsiBasarisiz(k)
+    }
+
+    private fun hepsiBasarisiz(k: Int) {
+        player?.stop()
+        mesajGoster("Bu kanal şu an açılmıyor.\nYukarı/aşağı tuşuyla başka kanala geçebilirsiniz.")
+        if (System.currentTimeMillis() - sonYenilemeDenemesi > 5 * 60_000L) yenile()
+        h.postDelayed({
+            if (k != kusak) return@postDelayed
+            kusak++
+            if (!internetVar) {
+                internetYok()
+                return@postDelayed
+            }
+            sira.bastan(kanalListede()?.uris)
+            yukle(kusak)  // mesaj, yayin gelene dek kalir (sessiz yeniden deneme)
+        }, 15_000)
+    }
+
+    private fun internetYok() {
+        internetVar = false
+        internetBekliyor = true
+        iptalZamanAsimi()
+        kusak++
+        player?.stop()
+        mesajGoster("İnternet bağlantısı yok")
+    }
+
+    // ---------------------------------------------------------------- ag
+
+    private fun aktifAgVar(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val ag = cm.activeNetwork ?: return false
+        return cm.getNetworkCapabilities(ag)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }
+
+    private fun agKaydet() {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                h.post {
+                    internetVar = true
+                    if (internetBekliyor) {
+                        internetBekliyor = false
+                        oynatBaslat()
+                    }
+                }
+            }
+
+            override fun onLost(network: Network) {
+                h.post {
+                    if (!aktifAgVar() && ekranda) internetYok()
+                }
+            }
+        }
+        try {
+            cm.registerDefaultNetworkCallback(cb)
+            agGeriCagrisi = cb
+        } catch (e: Exception) {
+            agGeriCagrisi = null
+        }
+    }
+
+    private fun agKaydiniSil() {
+        val cb = agGeriCagrisi ?: return
+        try {
+            (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(cb)
+        } catch (e: Exception) {
+            // zaten kayitli degil
+        }
+        agGeriCagrisi = null
+    }
+
+    // ---------------------------------------------------------------- liste yenileme
+
+    private fun yenile() {
+        if (yenileniyor) return
+        yenileniyor = true
+        sonYenilemeDenemesi = System.currentTimeMillis()
+        Thread {
+            val yeni = try {
+                depo.indir()
+            } catch (e: Exception) {
+                null
+            }
+            h.post {
+                yenileniyor = false
+                if (yeni != null) listeyiUygula(yeni)
+            }
+        }.start()
+    }
+
+    /** Calan yayina dokunmaz; yeni linkler kanal degisince / hata aninda devreye girer. */
+    private fun listeyiUygula(yeni: Liste) {
+        val secili = liste.kanallar.getOrNull(idx)?.no
+        liste = yeni
+        val i = if (secili != null) yeni.indeksNo(secili) else -1
+        idx = if (i >= 0) i else idx.coerceIn(0, yeni.kanallar.size - 1)
+        panelIdx = panelIdx.coerceIn(0, yeni.kanallar.size - 1)
+        adaptor.notifyDataSetChanged()
+    }
+
+    // ---------------------------------------------------------------- tuslar
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val kod = e.keyCode
+        val rakamMi = rakamDegeri(kod) != null
+        val yonetilen = rakamMi || kod in YONETILEN
+        if (!yonetilen) return super.dispatchKeyEvent(e)  // ses tuslari vb. sisteme
+        if (e.action != KeyEvent.ACTION_DOWN) return true
+        if (panelAcik) {
+            panelTusu(kod, e)
+        } else {
+            when {
+                e.repeatCount > 0 -> {}  // basili tutma: yok say
+                kod == KeyEvent.KEYCODE_BACK -> geri()
+                kod == KeyEvent.KEYCODE_DPAD_UP || kod == KeyEvent.KEYCODE_CHANNEL_UP -> kanalGit(dairesel(idx, liste.kanallar.size, 1))
+                kod == KeyEvent.KEYCODE_DPAD_DOWN || kod == KeyEvent.KEYCODE_CHANNEL_DOWN -> kanalGit(dairesel(idx, liste.kanallar.size, -1))
+                rakamMi -> rakamGir(rakamDegeri(kod)!!)
+                else -> panelAc()
+            }
+        }
+        return true
+    }
+
+    private fun rakamDegeri(kod: Int): Int? = when (kod) {
+        in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> kod - KeyEvent.KEYCODE_0
+        in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> kod - KeyEvent.KEYCODE_NUMPAD_0
+        else -> null
+    }
+
+    private fun geri() {
+        val simdi = System.currentTimeMillis()
+        if (simdi - sonGeri < 3000) {
+            finish()
+        } else {
+            sonGeri = simdi
+            bantGoster("Çıkmak için tekrar basın")
+        }
+    }
+
+    private fun kanalGit(yeniIdx: Int) {
+        if (liste.kanallar.isEmpty()) return
+        idx = yeniIdx
+        kusak++  // eski kanalin gecikmis olaylari/zamanlayicilari gecersiz
+        iptalZamanAsimi()
+        mesajGizle()
+        bantGoster(bantMetni())
+        h.removeCallbacks(oynatGorevi)
+        h.postDelayed(oynatGorevi, 350)
+    }
+
+    private val oynatGorevi = Runnable { oynatBaslat() }
+
+    private fun bantMetni(): String {
+        val k = liste.kanallar[idx]
+        return "${k.no}  ${k.ad}"
+    }
+
+    private val bantGizle = Runnable { bant.visibility = View.GONE }
+
+    private fun bantGoster(metin: String) {
+        bant.text = metin
+        bant.visibility = View.VISIBLE
+        h.removeCallbacks(bantGizle)
+        h.postDelayed(bantGizle, 3000)
+    }
+
+    private val rakamGorevi = Runnable {
+        val no = rakam.al()
+        rakam.sifirla()
+        val i = if (no != null) liste.indeksNo(no) else -1
+        if (i >= 0 && i != idx) kanalGit(i) else bantGoster(bantMetni())
+    }
+
+    private fun rakamGir(d: Int) {
+        bantGoster(rakam.ekle(d) + "_")
+        h.removeCallbacks(rakamGorevi)
+        h.postDelayed(rakamGorevi, 1500)
+    }
+
+    // ---------------------------------------------------------------- kanal listesi paneli
+
+    private val panelKapatGorevi = Runnable { panelKapat() }
+
+    private fun panelAc() {
+        panelAcik = true
+        panelIdx = idx
+        panel.visibility = View.VISIBLE
+        adaptor.notifyDataSetChanged()
+        panel.setSelectionFromTop(panelIdx, 300)
+        h.removeCallbacks(panelKapatGorevi)
+        h.postDelayed(panelKapatGorevi, 10_000)
+    }
+
+    private fun panelKapat() {
+        panelAcik = false
+        panel.visibility = View.GONE
+        h.removeCallbacks(panelKapatGorevi)
+    }
+
+    private fun panelTusu(kod: Int, e: KeyEvent) {
+        h.removeCallbacks(panelKapatGorevi)
+        h.postDelayed(panelKapatGorevi, 10_000)
+        val n = liste.kanallar.size
+        when (kod) {
+            KeyEvent.KEYCODE_BACK -> panelKapat()
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> panelGezin(dairesel(panelIdx, n, -1))
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> panelGezin(dairesel(panelIdx, n, 1))
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (e.repeatCount == 0) {
+                    panelKapat()
+                    if (panelIdx != idx || internetBekliyor) kanalGit(panelIdx)
+                }
+            }
+            else -> {}
+        }
+    }
+
+    private fun panelGezin(yeni: Int) {
+        panelIdx = yeni
+        adaptor.notifyDataSetChanged()
+        panel.setSelectionFromTop(panelIdx, 300)
+    }
+
+    private inner class Adaptor : BaseAdapter() {
+        override fun getCount() = kanalSayisi()
+        override fun getItem(p: Int) = liste.kanallar[p]
+        override fun getItemId(p: Int) = p.toLong()
+        override fun getView(p: Int, v: View?, parent: ViewGroup?): View {
+            val t = (v as? TextView) ?: TextView(this@MainActivity).apply {
+                textSize = 32f
+                setTextColor(Color.WHITE)
+                val d = resources.displayMetrics.density
+                setPadding((24 * d).toInt(), (14 * d).toInt(), (24 * d).toInt(), (14 * d).toInt())
+            }
+            val k = getItem(p)
+            t.text = "${k.no}   ${k.ad}"
+            t.setBackgroundColor(if (p == panelIdx) 0xFF1565C0.toInt() else Color.TRANSPARENT)
+            return t
+        }
+    }
+
+    // ---------------------------------------------------------------- yazilar
+
+    private fun mesajGoster(metin: String) {
+        mesaj.text = metin
+        mesaj.visibility = View.VISIBLE
+    }
+
+    private fun mesajGizle() {
+        mesaj.visibility = View.GONE
+    }
+
+    companion object {
+        private const val SAAT = 3_600_000L
+        private val YONETILEN = setOf(
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP,
+            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BACK,
+        )
+    }
+}

@@ -1,0 +1,59 @@
+name: Kanal listesini güncelle
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: liste
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Testler
+        working-directory: liste
+        run: python -m unittest -v test_guncelle
+
+      - name: Listeyi güncelle
+        id: guncelle
+        working-directory: liste
+        run: |
+          set +e
+          python guncelle.py
+          echo "kod=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Değiştiyse commit ve push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add liste/tv.json liste/durum.json
+          if git diff --cached --quiet; then
+            echo "Değişiklik yok"
+          else
+            git commit -m "Kanal listesi güncellendi"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Sonuç (2 = 3 gecedir ölü kanal var, e-posta atsın)
+        env:
+          KOD: ${{ steps.guncelle.outputs.kod }}
+        run: |
+          if [ "$KOD" != "0" ]; then
+            echo "::error::guncelle.py çıkış kodu: $KOD"
+            exit 1
+          fi

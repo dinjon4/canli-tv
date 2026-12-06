@@ -1,0 +1,170 @@
+[
+ {
+  "no": 1,
+  "ad": "TRT 1",
+  "kaynak_id": "TRT1.tr",
+  "adaylar": [
+   "https://tv-trt1.medya.trt.com.tr/master.m3u8"
+  ]
+ },
+ {
+  "no": 2,
+  "ad": "ATV",
+  "kaynak_id": "ATV.tr",
+  "adaylar": [
+   "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
+   "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8"
+  ]
+ },
+ {
+  "no": 3,
+  "ad": "Kanal D",
+  "kaynak_id": "KanalD.tr",
+  "adaylar": [
+   "https://demiroren.daioncdn.net/kanald/kanald.m3u8?app=kanald_web&ce=3"
+  ]
+ },
+ {
+  "no": 4,
+  "ad": "Show TV",
+  "kaynak_id": "ShowTV.tr",
+  "adaylar": [
+   "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv.m3u8",
+   "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8"
+  ]
+ },
+ {
+  "no": 5,
+  "ad": "Star TV",
+  "kaynak_id": "StarTV.tr",
+  "adaylar": [
+   "https://dogus.daioncdn.net/startv/startv.m3u8?app=startv_web",
+   "https://dogus.daioncdn.net/startv/startv_720p.m3u8?app=a20ac41e-bdc3-4aa1-934d-26b484480ac9&ce=3"
+  ]
+ },
+ {
+  "no": 6,
+  "ad": "NOW",
+  "kaynak_id": "NOW.tr",
+  "adaylar": [
+   "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
+   "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8"
+  ]
+ },
+ {
+  "no": 7,
+  "ad": "TV8",
+  "kaynak_id": "TV8.tr",
+  "adaylar": [
+   "https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3"
+  ]
+ },
+ {
+  "no": 8,
+  "ad": "Kanal 7",
+  "kaynak_id": "Kanal7.tr",
+  "adaylar": [
+   "https://kanal7-live.daioncdn.net/kanal7/kanal7.m3u8"
+  ]
+ },
+ {
+  "no": 9,
+  "ad": "Beyaz TV",
+  "kaynak_id": "BeyazTV.tr",
+  "adaylar": [
+   "https://beyaztv-live.daioncdn.net/beyaztv/beyaztv.m3u8"
+  ]
+ },
+ {
+  "no": 10,
+  "ad": "TRT Haber",
+  "kaynak_id": "TRTHaber.tr",
+  "adaylar": [
+   "https://tv-trthaber.medya.trt.com.tr/master.m3u8"
+  ]
+ },
+ {
+  "no": 11,
+  "ad": "NTV",
+  "kaynak_id": "NTV.tr",
+  "adaylar": [
+   "https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web"
+  ]
+ },
+ {
+  "no": 12,
+  "ad": "CNN Türk",
+  "kaynak_id": "CNNTurk.tr",
+  "adaylar": [
+   "http://85.117.61.84/cnnturk/index.m3u8"
+  ]
+ },
+ {
+  "no": 13,
+  "ad": "Habertürk",
+  "kaynak_id": "HaberturkTV.tr",
+  "adaylar": [
+   "https://ciner.daioncdn.net/haberturktv/haberturktv.m3u8?app=c98ab0b0-50cc-495b-bb37-778e91f5ff5b&ce=3",
+   "https://tv.ensonhaber.com/haberturk/haberturk.m3u8"
+  ]
+ },
+ {
+  "no": 14,
+  "ad": "A Haber",
+  "kaynak_id": "AHaber.tr",
+  "adaylar": [
+   "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8"
+  ]
+ },
+ {
+  "no": 15,
+  "ad": "Haber Global",
+  "kaynak_id": "HaberGlobal.tr",
+  "adaylar": [
+   "https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8"
+  ]
+ },
+ {
+  "no": 16,
+  "ad": "Halk TV",
+  "kaynak_id": "HalkTV.tr",
+  "adaylar": [
+   "https://halktv-live.daioncdn.net/halktv/halktv.m3u8"
+  ]
+ },
+ {
+  "no": 17,
+  "ad": "Sözcü TV",
+  "kaynak_id": "SozcuTV.tr",
+  "adaylar": [
+   "https://sozcutv-live.daioncdn.net/sozcutv/sozcutv.m3u8"
+  ]
+ },
+ {
+  "no": 18,
+  "ad": "24 TV",
+  "kaynak_id": "24TV.tr",
+  "adaylar": [
+   "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8",
+   "https://tv.ensonhaber.com/tv24/tv24.m3u8"
+  ]
+ },
+ {
+  "no": 19,
+  "ad": "Bloomberg HT",
+  "kaynak_id": "BloombergHT.tr",
+  "adaylar": [
+   "https://ciner.daioncdn.net/bloomberght/bloomberght.m3u8?app=web",
+   "https://tv.ensonhaber.com/bloomberght/bloomberght.m3u8"
+  ]
+ },
+ {
+  "no": 20,
+  "ad": "TRT Spor",
+  "kaynak_id": "TRTSpor.tr",
+  "adaylar": [
+   "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
+   "https://trt.daioncdn.net/trtspor/master.m3u8?app=web&platform=trtspor"
+  ]
+ }
+]

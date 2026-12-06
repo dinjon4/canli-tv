@@ -1,0 +1,18 @@
+# imza anahtarları
+*.jks
+*.keystore
+keystore*
+local.properties
+
+# derleme
+build/
+.gradle/
+.idea/
+*.iml
+captures/
+
+# python
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
