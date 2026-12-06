@@ -25,7 +25,7 @@ jobs:
 
       - name: Testler
         working-directory: liste
-        run: python -m unittest -v test_guncelle
+        run: python -m unittest -v test_guncelle test_ozet
 
       - name: Listeyi güncelle
         id: guncelle

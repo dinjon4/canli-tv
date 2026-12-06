@@ -1,0 +1,42 @@
+{
+ "surum": 1,
+ "guncelleme": "2026-12-06T22:46:16+00:00",
+ "ligler": [
+  {
+   "ad": "Premier Lig Özetleri",
+   "logo": "PremierLig",
+   "videolar": [
+    {
+     "id": "HyQNwcYk8o8",
+     "baslik": "Tottenham - Arsenal",
+     "alt": "14. Hafta",
+     "tarih": "2026-12-06T18:49:18+00:00"
+    },
+    {
+     "id": "OWZT0t5Whgw",
+     "baslik": "Newcastle - Sunderland",
+     "alt": "14. Hafta",
+     "tarih": "2026-12-06T17:34:17+00:00"
+    },
+    {
+     "id": "-hSIMXMXE3I",
+     "baslik": "Everton - Fulham",
+     "alt": "14. Hafta",
+     "tarih": "2026-12-06T16:33:59+00:00"
+    }
+   ]
+  },
+  {
+   "ad": "Süper Lig Özetleri",
+   "logo": "SuperLig",
+   "videolar": [
+    {
+     "id": "C0N1om-V5pI",
+     "baslik": "Trabzonspor - Çorum FK",
+     "alt": "",
+     "tarih": "2026-12-06T18:17:35+00:00"
+    }
+   ]
+  }
+ ]
+}

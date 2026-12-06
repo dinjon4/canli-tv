@@ -8,31 +8,43 @@ import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** Kanal listesi: filesDir onbellegi, yoksa assets; indirme + atomik kayit. */
-class ListeDeposu(private val ctx: Context) {
-    private val dosya = File(ctx.filesDir, "tv.json")
+/**
+ * Bir JSON dosyasi icin: filesDir onbellegi, yoksa assets; indirme + dogrulama + atomik kayit.
+ * tv.json ve ozet.json ayni yolu kullanir. [ayristir] gecersiz icerik icin null doner.
+ */
+class JsonDeposu<T : Any>(
+    private val ctx: Context,
+    private val ad: String,
+    private val adresler: List<String>,
+    private val ayristir: (String) -> T?,
+) {
+    private val dosya = File(ctx.filesDir, ad)
 
-    fun yukle(): Liste {
-        val onbellek = try {
-            if (dosya.exists()) ListeAyristirici.ayristir(dosya.readText(Charsets.UTF_8)) else null
+    /** Onbellek gecerliyse o, degilse assets; ikisi de gecersizse null. */
+    fun yukle(): T? {
+        try {
+            if (dosya.exists()) ayristir(dosya.readText(Charsets.UTF_8))?.let { return it }
+        } catch (e: Exception) {
+            // assets'e dus
+        }
+        return try {
+            ayristir(ctx.assets.open(ad).bufferedReader(Charsets.UTF_8).use { it.readText() })
         } catch (e: Exception) {
             null
         }
-        if (onbellek != null) return onbellek
-        val metin = ctx.assets.open("tv.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-        return ListeAyristirici.ayristir(metin) ?: error("assets/tv.json gecersiz")
     }
 
+    /** Son basarili indirme zamani (dosya yasi); yoksa 0. */
     fun sonIndirme(): Long = if (dosya.exists()) dosya.lastModified() else 0L
 
-    /** Arka plan is parcacigindan cagrilir. Gecerli liste inmisse kaydeder ve dondurur; yoksa null. */
-    fun indir(): Liste? {
-        for (adres in ADRESLER) {
+    /** Arka plan is parcacigindan cagrilir. Gecerli icerik inmisse kaydeder ve dondurur; yoksa null. */
+    fun indir(): T? {
+        for (adres in adresler) {
             try {
                 val metin = getir(adres) ?: continue
-                val liste = ListeAyristirici.ayristir(metin) ?: continue
+                val sonuc = ayristir(metin) ?: continue
                 kaydet(metin)
-                return liste
+                return sonuc
             } catch (e: Exception) {
                 // sonraki adresi dene
             }
@@ -64,16 +76,20 @@ class ListeDeposu(private val ctx: Context) {
     }
 
     private fun kaydet(metin: String) {
-        val gecici = File(ctx.filesDir, "tv.json.tmp")
+        val gecici = File(ctx.filesDir, "$ad.tmp")
         gecici.writeText(metin, Charsets.UTF_8)
         Files.move(gecici.toPath(), dosya.toPath(), StandardCopyOption.ATOMIC_MOVE)
     }
 
     companion object {
         private const val SINIR = 1_000_000
-        private val ADRESLER = listOf(
-            "https://raw.githubusercontent.com/dinjon4/canli-tv/main/liste/tv.json",
-            "https://cdn.jsdelivr.net/gh/dinjon4/canli-tv@main/liste/tv.json",
-        )
+        private const val DEPO = "https://raw.githubusercontent.com/dinjon4/canli-tv/main/liste/"
+        private const val CDN = "https://cdn.jsdelivr.net/gh/dinjon4/canli-tv@main/liste/"
+
+        fun adresler(dosya: String) = listOf(DEPO + dosya, CDN + dosya)
+
+        fun tv(ctx: Context) = JsonDeposu(ctx, "tv.json", adresler("tv.json")) { ListeAyristirici.ayristir(it) }
+
+        fun ozet(ctx: Context) = JsonDeposu(ctx, "ozet.json", adresler("ozet.json")) { OzetAyristirici.ayristir(it) }
     }
 }

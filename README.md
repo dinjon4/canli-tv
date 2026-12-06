@@ -32,3 +32,7 @@ Android TV için çok basit bir canlı yayın uygulaması. Açılınca son izlen
 Değişikliği gönderdikten sonra Actions sekmesinden "Kanal listesini güncelle" iş akışını elle çalıştırın.
 
 Testler: `cd liste && python3 -m unittest -v test_guncelle`
+
+## Maç özetleri
+
+Kanal listesinin sonunda "Premier Lig Özetleri" ve "Süper Lig Özetleri" girişleri bulunur. `liste/ozet.py` her saat beIN SPORTS Türkiye resmi YouTube kanalının RSS'inden maç özetlerinin yalnız kimlik, başlık ve tarihini biriktirir (`liste/ozet.json`). Videolar yalnız resmi YouTube uygulamasında açılır; uygulamada gömülü oynatıcı, video indirme veya küçük resim yoktur.

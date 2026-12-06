@@ -1,11 +1,14 @@
 package tv.canli.basit
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -41,8 +44,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 @OptIn(UnstableApi::class)
 class MainActivity : Activity() {
-    private lateinit var depo: ListeDeposu
-    private lateinit var liste: Liste
+    private lateinit var tvDepo: JsonDeposu<Liste>
+    private lateinit var ozetDepo: JsonDeposu<OzetVeri>
+    private lateinit var tvListe: Liste     // yalniz TV kanallari
+    private var ozetVeri: OzetVeri? = null
+    private lateinit var liste: Liste       // TV kanallari + sonuna mac ozeti girisleri (Birlesim)
+    private lateinit var ozetEkrani: OzetEkrani
     private lateinit var oynaticiView: PlayerView
     private lateinit var bant: View
     private lateinit var bantNo: TextView
@@ -77,6 +84,12 @@ class MainActivity : Activity() {
     private var sonGeri = -10_000L
     private val rakam = RakamGirdisi()
 
+    private var ozetAcik = false            // ozet ekrani gorunuyor: yayin yok, ekran uyuyabilir
+    private var ozetSecimIstegi = false     // panelden OK ile secildi: dogrudan secim durumu
+    private var youtubeDonus = false        // YouTube'a gidildi; geri donunce ayni ozet ekrani
+    private val ozetYenileniyor = AtomicBoolean(false)
+    private var sonOzetDenemesi = -SAAT
+
     private val yenileniyor = AtomicBoolean(false)
     private var sonYenilemeDenemesi = -SAAT
 
@@ -95,17 +108,35 @@ class MainActivity : Activity() {
         mesaj = findViewById(R.id.mesaj)
         panel = findViewById(R.id.panel)
         panel.adapter = adaptor
-        depo = ListeDeposu(this)
-        liste = depo.yukle()
-        val kayitli = getSharedPreferences("ayar", MODE_PRIVATE).getInt("no", 1)
-        idx = liste.indeksNo(kayitli).coerceAtLeast(0)
+        tvDepo = JsonDeposu.tv(this)
+        ozetDepo = JsonDeposu.ozet(this)
+        tvListe = tvDepo.yukle() ?: error("tv.json gecersiz")
+        ozetVeri = ozetDepo.yukle()  // bozuk/yoksa null: TV aynen calisir, ozet girisleri gorunmez
+        liste = Birlesim.yap(tvListe, ozetVeri)
+        ozetEkrani = OzetEkrani(this, logolar)
+        idx = SonKanal.indeks(liste, sonNo())
     }
+
+    private fun sonNo() = getSharedPreferences("ayar", MODE_PRIVATE).getInt("no", 1)
 
     override fun onStart() {
         super.onStart()
         ekranda = true
-        oynaticiyiKur()
+        // Ozet ekranindayken YouTube'a gitmeden (ana ekran/simge/uyku) donuldu: son TV kanali.
+        if (ozetAcik && !youtubeDonus) idx = SonKanal.indeks(liste, sonNo())
+        youtubeDonus = false
         calistir()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action != Intent.ACTION_MAIN) return
+        youtubeDonus = false  // simgeyle acildi (onStart'tan once ya da sonra gelebilir)
+        if (ekranda && ozetAcik) {
+            idx = SonKanal.indeks(liste, sonNo())
+            oynatBaslat()
+        }
     }
 
     /** Ekran acilinca ve durdurulmus yayin yeniden baslayinca: zamanlayicilar, ag, yayin. */
@@ -118,7 +149,8 @@ class MainActivity : Activity() {
         unut.basla(an())
         h.postDelayed(unutulmaGorevi, unut.kalan(an()))
         oynatBaslat()
-        if (System.currentTimeMillis() - depo.sonIndirme() > SAAT) yenile()
+        if (System.currentTimeMillis() - tvDepo.sonIndirme() > SAAT) yenile()
+        if (System.currentTimeMillis() - ozetDepo.sonIndirme() > SAAT) ozetYenile()
         h.postDelayed(periyodikYenileme, 6 * SAAT)
     }
 
@@ -145,7 +177,7 @@ class MainActivity : Activity() {
     }
 
     private fun flagAc() {
-        if (bayrakAcik) return
+        if (bayrakAcik || ozetAcik) return
         bayrakAcik = true
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
@@ -160,6 +192,11 @@ class MainActivity : Activity() {
 
     private val unutulmaGorevi = object : Runnable {
         override fun run() {
+            if (ozetAcik) {  // ozet ekraninda yayin yok: unutulma sorusu sorulmaz
+                unut.basla(an())
+                h.postDelayed(this, unut.kalan(an()))
+                return
+            }
             val d = unut.ilerle(an())
             mesajCiz()
             if (d == Unutulma.Durum.DURDU) {
@@ -264,15 +301,24 @@ class MainActivity : Activity() {
 
     private fun kanalSayisi() = if (::liste.isInitialized) liste.kanallar.size else 0
 
-    private fun kanalListede(): Kanal? = liste.kanallar.firstOrNull { it.no == oynayanNo }
+    private fun kanalListede(): Kanal? = liste.kanallar.firstOrNull { it.no == oynayanNo && !it.ozetMi() }
 
     private fun oynatBaslat() {
         val kanal = liste.kanallar.getOrNull(idx) ?: return
         kusak++
         saglik.sifirla()
-        oynayanNo = kanal.no
-        getSharedPreferences("ayar", MODE_PRIVATE).edit().putInt("no", kanal.no).apply()
         mesajGizle()
+        if (kanal.ozetMi()) {
+            ozetGoster(kanal)
+            return
+        }
+        ozetAcik = false
+        ozetSecimIstegi = false
+        ozetEkrani.gizle()
+        flagAc()
+        oynayanNo = kanal.no
+        getSharedPreferences("ayar", MODE_PRIVATE).edit().putInt("no", kanal.no).apply()  // yalniz gercek TV kanali
+        if (player == null) oynaticiyiKur()
         if (!internetVar) {
             internetYok()
             return
@@ -377,7 +423,7 @@ class MainActivity : Activity() {
             override fun onAvailable(network: Network) {
                 h.post {
                     internetVar = true
-                    if (internetBekliyor && ekranda && unut.durum != Unutulma.Durum.DURDU) {
+                    if (internetBekliyor && ekranda && !ozetAcik && unut.durum != Unutulma.Durum.DURDU) {
                         internetBekliyor = false
                         oynatBaslat()
                     }
@@ -386,7 +432,7 @@ class MainActivity : Activity() {
 
             override fun onLost(network: Network) {
                 h.post {
-                    if (!aktifAgVar() && ekranda && unut.durum != Unutulma.Durum.DURDU) internetYok()
+                    if (!aktifAgVar() && ekranda && !ozetAcik && unut.durum != Unutulma.Durum.DURDU) internetYok()
                 }
             }
         }
@@ -415,7 +461,7 @@ class MainActivity : Activity() {
         sonYenilemeDenemesi = an()
         Thread {
             val yeni = try {
-                depo.indir()
+                tvDepo.indir()
             } catch (e: Exception) {
                 null
             } finally {
@@ -428,12 +474,116 @@ class MainActivity : Activity() {
 
     /** Calan yayina dokunmaz; yeni linkler kanal degisince / hata aninda devreye girer. */
     private fun listeyiUygula(yeni: Liste) {
-        val secili = liste.kanallar.getOrNull(idx)?.no
-        liste = yeni
-        val i = if (secili != null) yeni.indeksNo(secili) else -1
-        idx = if (i >= 0) i else idx.coerceIn(0, yeni.kanallar.size - 1)
-        panelIdx = panelIdx.coerceIn(0, yeni.kanallar.size - 1)
+        tvListe = yeni
+        yenidenBirlestir()
+    }
+
+    private fun ozetUygula(yeni: OzetVeri) {
+        ozetVeri = yeni
+        yenidenBirlestir()
+    }
+
+    /** TV listesi ya da ozet verisi degisti: secili giris kimligiyle (TV: no, ozet: ad) yeniden bulunur. */
+    private fun yenidenBirlestir() {
+        val eski = liste.kanallar.getOrNull(idx)
+        liste = Birlesim.yap(tvListe, ozetVeri)
+        val i = when {
+            eski == null -> -1
+            eski.ozetMi() -> liste.kanallar.indexOfFirst { it.ozetMi() && it.ad == eski.ad }
+            else -> liste.kanallar.indexOfFirst { !it.ozetMi() && it.no == eski.no }
+        }
+        idx = if (i >= 0) i else idx.coerceIn(0, liste.kanallar.size - 1)
+        panelIdx = panelIdx.coerceIn(0, liste.kanallar.size - 1)
         adaptor.notifyDataSetChanged()
+        if (ozetAcik) {
+            val k = liste.kanallar.getOrNull(idx)
+            val lig = if (k != null && k.ozetMi()) ozetVeri?.gorunen()?.getOrNull(k.ozet) else null
+            if (lig != null) ozetEkrani.goster(lig, true, false) else if (ekranda) oynatBaslat()
+        }
+    }
+
+    private fun ozetYenile() {
+        if (an() - sonOzetDenemesi < 5 * 60_000L) return
+        if (!ozetYenileniyor.compareAndSet(false, true)) return
+        sonOzetDenemesi = an()
+        Thread {
+            val yeni = try {
+                ozetDepo.indir()
+            } catch (e: Exception) {
+                null
+            } finally {
+                ozetYenileniyor.set(false)
+            }
+            if (yeni != null) h.post { ozetUygula(yeni) }
+        }.start()
+    }
+
+    // ---------------------------------------------------------------- mac ozeti ekrani
+
+    /** Ozet girisine gelindi: yayin ve butun yayin zamanlayicilari durur (kusak artti), ekran uyuyabilir. */
+    private fun ozetGoster(kanal: Kanal) {
+        val lig = ozetVeri?.gorunen()?.getOrNull(kanal.ozet)
+        if (lig == null) {  // veri kayboldu: son TV kanalina don
+            idx = SonKanal.indeks(liste, sonNo())
+            oynatBaslat()
+            return
+        }
+        val koru = ozetAcik && ozetEkrani.lig?.ad == lig.ad
+        ozetAcik = true
+        iptalZamanAsimi()
+        internetBekliyor = false
+        player?.stop()
+        player?.clearMediaItems()
+        flagKaldir()
+        ozetEkrani.goster(lig, koru, ozetSecimIstegi)
+        ozetSecimIstegi = false
+        if (System.currentTimeMillis() - ozetDepo.sonIndirme() > 30 * 60_000L) ozetYenile()
+    }
+
+    private fun ozetSecimde() = ozetAcik && ozetEkrani.gezgin.secimde
+
+    private fun ozetGez(yon: Int) {
+        if (yon < 0) ozetEkrani.gezgin.yukari() else ozetEkrani.gezgin.asagi()
+        ozetEkrani.ciz()
+    }
+
+    private fun ozetSecimeGec() {
+        ozetEkrani.gezgin.secimde = true
+        ozetEkrani.ciz()
+    }
+
+    private fun ozetOnizlemeyeDon() {
+        ozetEkrani.gezgin.secimde = false
+        ozetEkrani.ciz()
+    }
+
+    /** Video yalnizca resmi YouTube uygulamasinda acilir; gomulu oynatici/WebView yok. */
+    private fun youtubeAc() {
+        val v = ozetEkrani.seciliVideo() ?: return
+        val adres = Uri.parse("https://www.youtube.com/watch?v=" + v.id)
+        youtubeDonus = true
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, adres).setPackage("com.google.android.youtube.tv"))
+            return
+        } catch (e: ActivityNotFoundException) {
+            // paketsiz dene
+        } catch (e: Exception) {
+            youtubeDonus = false
+            youtubeYok()
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, adres))
+        } catch (e: Exception) {
+            youtubeDonus = false
+            youtubeYok()
+        }
+    }
+
+    private fun youtubeYok() {
+        durumMesaji = "YouTube uygulaması bulunamadı"
+        mesajCiz()
+        h.postDelayed({ if (ozetAcik) mesajGizle() }, 4000)
     }
 
     // ---------------------------------------------------------------- tuslar
@@ -460,11 +610,15 @@ class MainActivity : Activity() {
             panelTusu(kod, e)
         } else {
             when {
-                e.repeatCount > 0 -> {}  // basili tutma: yok say
-                kod == KeyEvent.KEYCODE_BACK -> geri()
+                e.repeatCount > 0 && !(ozetSecimde() && (kod == KeyEvent.KEYCODE_DPAD_UP || kod == KeyEvent.KEYCODE_DPAD_DOWN)) -> {}  // basili tutma: yok say
+                kod == KeyEvent.KEYCODE_BACK -> if (ozetSecimde()) ozetOnizlemeyeDon() else geri()
+                ozetSecimde() && kod == KeyEvent.KEYCODE_DPAD_UP -> ozetGez(-1)
+                ozetSecimde() && kod == KeyEvent.KEYCODE_DPAD_DOWN -> ozetGez(1)
                 kod == KeyEvent.KEYCODE_DPAD_UP || kod == KeyEvent.KEYCODE_CHANNEL_UP -> kanalGit(dairesel(idx, liste.kanallar.size, 1))
                 kod == KeyEvent.KEYCODE_DPAD_DOWN || kod == KeyEvent.KEYCODE_CHANNEL_DOWN -> kanalGit(dairesel(idx, liste.kanallar.size, -1))
                 rakamMi -> rakamGir(rakamDegeri(kod)!!)
+                ozetSecimde() -> youtubeAc()
+                ozetAcik -> ozetSecimeGec()
                 else -> panelAc()
             }
         }
@@ -576,7 +730,16 @@ class MainActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 if (e.repeatCount == 0) {
                     panelKapat()
-                    if (panelIdx != idx || internetBekliyor) kanalGit(panelIdx)
+                    if (liste.kanallar[panelIdx].ozetMi()) {
+                        if (ozetAcik && panelIdx == idx) {
+                            ozetSecimeGec()
+                        } else {
+                            ozetSecimIstegi = true  // panelden secilince dogrudan secim durumu
+                            kanalGit(panelIdx)
+                        }
+                    } else if (panelIdx != idx || internetBekliyor || ozetAcik) {
+                        kanalGit(panelIdx)
+                    }
                 }
             }
             else -> {}

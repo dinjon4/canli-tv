@@ -4,7 +4,10 @@ import org.json.JSONObject
 
 /** Android'siz saf mantik: liste ayristirma/dogrulama, dairesel gezinme, link sirasi, rakam girisi. */
 
-data class Kanal(val no: Int, val ad: String, val uris: List<String>, val logo: String? = null)
+/** ozet >= 0: TV kanali degil, Birlesim ile eklenen "Mac Ozeti" girisi (OzetVeri.gorunen() sirasi). */
+data class Kanal(val no: Int, val ad: String, val uris: List<String>, val logo: String? = null, val ozet: Int = -1) {
+    fun ozetMi() = ozet >= 0
+}
 
 data class Liste(val kanallar: List<Kanal>) {
     fun indeksNo(no: Int): Int = kanallar.indexOfFirst { it.no == no }
