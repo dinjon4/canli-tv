@@ -26,7 +26,8 @@ Android TV için çok basit bir canlı yayın uygulaması. Açılınca son izlen
 
 - `no`: benzersiz kanal numarası
 - `kaynak_id`: iptv-org veritabanındaki kanal kimliği (yoksa boş bırakın)
-- `adaylar`: elle seçilen linkler (http de olabilir; yalnızca `85.117.61.84` adresine açık düz http izni vardır)
+- `adaylar`: elle seçilen linkler (yalnızca https çalışır; uygulama düz http'yi kullanmaz)
+- `logo` (isteğe bağlı): `app/src/main/assets/logo/<logo>.png` dosyasının adı (yalnız harf, rakam, `_`, `-`; 224x140)
 
 Değişikliği gönderdikten sonra Actions sekmesinden "Kanal listesini güncelle" iş akışını elle çalıştırın.
 

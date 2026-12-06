@@ -24,7 +24,42 @@ class MantikTest {
         assertNull(ListeAyristirici.ayristir(json(4)))
         assertNull(ListeAyristirici.ayristir(json(5, surum = 2)))
         assertNull(ListeAyristirici.ayristir(json(5, uri = "ftp://a/x")))
+        assertNull(ListeAyristirici.ayristir(json(5, uri = "http://a.example.com/x.m3u8")))
         assertNull(ListeAyristirici.ayristir(json(5).replace("\"K1\"", "\" \"")))
+    }
+
+    @Test fun httpUriAtlanirKanalKalir() {
+        val k = (1..6).joinToString(",") {
+            """{"no":$it,"ad":"K$it","uris":["http://a.example.com/x","https://b.example.com/$it"]}"""
+        }
+        val l = ListeAyristirici.ayristir("""{"surum":1,"kanallar":[$k]}""")!!
+        assertEquals(listOf("https://b.example.com/1"), l.kanallar[0].uris)
+    }
+
+    @Test fun httpsiOlmayanKanalAtlanir() {
+        val iyi = (1..5).joinToString(",") { """{"no":$it,"ad":"K$it","uris":["https://a.example.com/x"]}""" }
+        val kotu = """{"no":9,"ad":"Kotu","uris":["http://a.example.com/x"]}"""
+        val l = ListeAyristirici.ayristir("""{"surum":1,"kanallar":[$iyi,$kotu]}""")!!
+        assertEquals(5, l.kanallar.size)
+        assertEquals(-1, l.indeksNo(9))
+        // atlayinca 5'in altina duserse gecersiz
+        val dort = (1..4).joinToString(",") { """{"no":$it,"ad":"K$it","uris":["https://a.example.com/x"]}""" }
+        assertNull(ListeAyristirici.ayristir("""{"surum":1,"kanallar":[$dort,$kotu]}"""))
+    }
+
+    @Test fun logoAyristirma() {
+        fun liste(logo: String): Liste {
+            val k = (1..5).joinToString(",") {
+                val l = if (it == 1) ",\"logo\":\"$logo\"" else ""
+                """{"no":$it,"ad":"K$it","uris":["https://a.example.com/x"]$l}"""
+            }
+            return ListeAyristirici.ayristir("""{"surum":1,"kanallar":[$k]}""")!!
+        }
+        assertEquals("TRT_1-a", liste("TRT_1-a").kanallar[0].logo)
+        assertNull(liste("../etc/passwd").kanallar[0].logo)
+        assertNull(liste("a b").kanallar[0].logo)
+        assertNull(liste("").kanallar[0].logo)
+        assertNull(liste("TRT1").kanallar[1].logo)  // alan yok
     }
 
     @Test fun dairesel() {

@@ -4,36 +4,41 @@ import org.json.JSONObject
 
 /** Android'siz saf mantik: liste ayristirma/dogrulama, dairesel gezinme, link sirasi, rakam girisi. */
 
-data class Kanal(val no: Int, val ad: String, val uris: List<String>)
+data class Kanal(val no: Int, val ad: String, val uris: List<String>, val logo: String? = null)
 
 data class Liste(val kanallar: List<Kanal>) {
     fun indeksNo(no: Int): Int = kanallar.indexOfFirst { it.no == no }
 }
 
 object ListeAyristirici {
-    private fun httpMi(u: String) =
-        u.startsWith("https://", ignoreCase = true) || u.startsWith("http://", ignoreCase = true)
+    private val LOGO = Regex("[A-Za-z0-9_-]+")
 
-    /** Gecerliyse Liste, degilse null: surum==1, en az 5 kanal, her kanalda ad ve http/https uri. */
+    private fun httpsMi(u: String) = u.startsWith("https://", ignoreCase = true)
+
+    /**
+     * Gecerliyse Liste, degilse null: surum==1, her kanalda ad; https olmayan uri'ler yalniz atlanir,
+     * https uri'si kalmayan kanal atlanir; sonuc en az 5 kanal. logo yalniz [A-Za-z0-9_-]+ ise alinir.
+     */
     fun ayristir(metin: String?): Liste? {
         if (metin.isNullOrBlank()) return null
         return try {
             val kok = JSONObject(metin)
             if (kok.getInt("surum") != 1) return null
             val dizi = kok.getJSONArray("kanallar")
-            if (dizi.length() < 5) return null
             val kanallar = ArrayList<Kanal>()
+            val numaralar = HashSet<Int>()
             for (i in 0 until dizi.length()) {
                 val o = dizi.getJSONObject(i)
                 val no = o.getInt("no")
                 val ad = o.getString("ad").trim()
                 val u = o.getJSONArray("uris")
-                val uris = (0 until u.length()).map { u.getString(it).trim() }
-                if (ad.isEmpty() || uris.isEmpty() || !uris.all { httpMi(it) }) return null
-                if (kanallar.any { it.no == no }) return null
-                kanallar.add(Kanal(no, ad, uris))
+                if (ad.isEmpty() || !numaralar.add(no)) return null
+                val uris = (0 until u.length()).map { u.getString(it).trim() }.filter { httpsMi(it) }
+                if (uris.isEmpty()) continue
+                val logo = o.optString("logo", "").takeIf { LOGO.matches(it) }
+                kanallar.add(Kanal(no, ad, uris, logo))
             }
-            Liste(kanallar)
+            if (kanallar.size < 5) null else Liste(kanallar)
         } catch (e: Exception) {
             null
         }

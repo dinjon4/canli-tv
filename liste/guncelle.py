@@ -123,7 +123,7 @@ def dene(url):
 
 
 def uret(kanallar, eski, yayinlar, dene):
-    eski_uris = {k.get('no'): k.get('uris', []) for k in (eski or {}).get('kanallar', [])}
+    eski_uris = {k.get('ad'): k.get('uris', []) for k in (eski or {}).get('kanallar', [])}
     yayin_url = {}
     for y in yayinlar or []:
         if not isinstance(y, dict) or y.get('user_agent') or y.get('referrer'):
@@ -134,7 +134,7 @@ def uret(kanallar, eski, yayinlar, dene):
 
     havuzlar = []
     for k in kanallar:
-        mevcut = list(eski_uris.get(k['no'], []))
+        mevcut = list(eski_uris.get(k['ad'], []))
         adaylar = list(k.get('adaylar', [])) + yayin_url.get(k.get('kaynak_id'), [])[:YAYIN_BASINA_ADAY]
         havuzlar.append((mevcut, adaylar))
 
@@ -148,7 +148,10 @@ def uret(kanallar, eski, yayinlar, dene):
 
     cikti = []
     for k, (mevcut, adaylar) in zip(kanallar, havuzlar):
-        cikti.append({'no': k['no'], 'ad': k['ad'], 'uris': karar(mevcut, adaylar, sonuc)})
+        kayit = {'no': k['no'], 'ad': k['ad'], 'uris': karar(mevcut, adaylar, sonuc)}
+        if k.get('logo'):
+            kayit['logo'] = k['logo']
+        cikti.append(kayit)
     return {'surum': 1,
             'guncelleme': datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
             'kanallar': cikti}
@@ -215,8 +218,8 @@ def main():
     for k in yeni['kanallar']:
         # tum linkler OLU ise kanal olu sayilir (karar, hepsi OLU ise yalniz ilkini tutar)
         if k['uris'] and all(sonuclar.get(u) == 'OLU' for u in k['uris']):
-            n = int(eski_sayac.get(str(k['no']), 0)) + 1
-            sayac[str(k['no'])] = n
+            n = int(eski_sayac.get(k['ad'], 0)) + 1
+            sayac[k['ad']] = n
             if n == 3:
                 yeni_olu.append(k['ad'])
     son = durum.get('son_kontrol') if isinstance(durum, dict) else None

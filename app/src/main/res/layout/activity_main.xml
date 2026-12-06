@@ -18,10 +18,11 @@
 
     <ListView
         android:id="@+id/panel"
-        android:layout_width="440dp"
+        android:layout_width="560dp"
         android:layout_height="match_parent"
         android:background="#F0101820"
         android:divider="@null"
+        android:dividerHeight="0dp"
         android:focusable="false"
         android:visibility="gone" />
 
@@ -39,17 +40,51 @@
         android:textSize="34sp"
         android:visibility="gone" />
 
-    <TextView
+    <LinearLayout
         android:id="@+id/bant"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="#CC101820"
         android:gravity="center"
-        android:paddingTop="22dp"
-        android:paddingBottom="22dp"
-        android:textColor="@android:color/white"
-        android:textSize="48sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
+        android:orientation="horizontal"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/bantNo"
+            android:layout_width="96dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textColor="@android:color/white"
+            android:textSize="48sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/bantLogo"
+            android:layout_width="160dp"
+            android:layout_height="100dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/bantAd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="640dp"
+            android:singleLine="true"
+            android:textColor="@android:color/white"
+            android:textSize="48sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/bantYazi"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@android:color/white"
+            android:textSize="48sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </FrameLayout>

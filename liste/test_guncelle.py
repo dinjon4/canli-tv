@@ -60,5 +60,16 @@ class Uret(unittest.TestCase):
         self.assertTrue(all(k['uris'] for k in r['kanallar']))
         json.dumps(r)
 
+    def test_numara_degisince_linkler_karismaz(self):
+        # kanal cikarilip numaralar kayarsa eski linkler AD ile eslesmeli
+        eski = {'kanallar': [dict(no=1, ad='Silinen', uris=[C]), dict(no=2, ad='Bir', uris=[D])]}
+        r = g.uret(self.KANALLAR, eski, [], lambda u: 'OK')
+        self.assertEqual(r['kanallar'][0]['uris'], [D, A])
+        self.assertNotIn(C, r['kanallar'][1]['uris'])
+    def test_logo_aktarilir(self):
+        r = g.uret([dict(self.KANALLAR[0], logo='Bir'), self.KANALLAR[1]], {}, [], lambda u: 'OK')
+        self.assertEqual(r['kanallar'][0]['logo'], 'Bir')
+        self.assertNotIn('logo', r['kanallar'][1])
+
 if __name__ == '__main__':
     unittest.main()

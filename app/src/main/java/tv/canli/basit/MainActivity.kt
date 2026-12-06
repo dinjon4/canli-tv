@@ -14,7 +14,10 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.Gravity
 import android.widget.BaseAdapter
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import androidx.media3.common.AudioAttributes
@@ -41,7 +44,12 @@ class MainActivity : Activity() {
     private lateinit var depo: ListeDeposu
     private lateinit var liste: Liste
     private lateinit var oynaticiView: PlayerView
-    private lateinit var bant: TextView
+    private lateinit var bant: View
+    private lateinit var bantNo: TextView
+    private lateinit var bantLogo: ImageView
+    private lateinit var bantAd: TextView
+    private lateinit var bantYazi: TextView
+    private lateinit var logolar: LogoOnbellegi
     private lateinit var mesaj: TextView
     private lateinit var panel: ListView
     private val adaptor = Adaptor()
@@ -79,6 +87,11 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
         oynaticiView = findViewById(R.id.oynatici)
         bant = findViewById(R.id.bant)
+        bantNo = findViewById(R.id.bantNo)
+        bantLogo = findViewById(R.id.bantLogo)
+        bantAd = findViewById(R.id.bantAd)
+        bantYazi = findViewById(R.id.bantYazi)
+        logolar = LogoOnbellegi(this)
         mesaj = findViewById(R.id.mesaj)
         panel = findViewById(R.id.panel)
         panel.adapter = adaptor
@@ -480,22 +493,40 @@ class MainActivity : Activity() {
         kusak++  // eski kanalin gecikmis olaylari/zamanlayicilari gecersiz
         iptalZamanAsimi()
         mesajGizle()
-        bantGoster(bantMetni())
+        bantKanal()
         h.removeCallbacks(oynatGorevi)
         h.postDelayed(oynatGorevi, 350)
     }
 
     private val oynatGorevi = Runnable { oynatBaslat() }
 
-    private fun bantMetni(): String {
-        val k = liste.kanallar[idx]
-        return "${k.no}  ${k.ad}"
-    }
-
     private val bantGizle = Runnable { bant.visibility = View.GONE }
 
+    /** Yalniz yazi (logo yok): "Cikmak icin tekrar basin", rakam girisi. */
     private fun bantGoster(metin: String) {
-        bant.text = metin
+        bantNo.visibility = View.GONE
+        bantLogo.visibility = View.GONE
+        bantAd.visibility = View.GONE
+        bantYazi.text = metin
+        bantYazi.visibility = View.VISIBLE
+        bantAc()
+    }
+
+    /** Secili kanal: numara + logo + ad. Logo dosyasi yoksa yer korunur (INVISIBLE). */
+    private fun bantKanal() {
+        val k = liste.kanallar[idx]
+        bantYazi.visibility = View.GONE
+        bantNo.text = k.no.toString()
+        bantAd.text = k.ad
+        val b = logolar.al(k.logo)
+        bantLogo.setImageBitmap(b)
+        bantLogo.visibility = if (b != null) View.VISIBLE else View.INVISIBLE
+        bantNo.visibility = View.VISIBLE
+        bantAd.visibility = View.VISIBLE
+        bantAc()
+    }
+
+    private fun bantAc() {
         bant.visibility = View.VISIBLE
         h.removeCallbacks(bantGizle)
         h.postDelayed(bantGizle, 3000)
@@ -505,7 +536,7 @@ class MainActivity : Activity() {
         val no = rakam.al()
         rakam.sifirla()
         val i = if (no != null) liste.indeksNo(no) else -1
-        if (i >= 0 && i != idx) kanalGit(i) else bantGoster(bantMetni())
+        if (i >= 0 && i != idx) kanalGit(i) else bantKanal()
     }
 
     private fun rakamGir(d: Int) {
@@ -523,7 +554,7 @@ class MainActivity : Activity() {
         panelIdx = idx
         panel.visibility = View.VISIBLE
         adaptor.notifyDataSetChanged()
-        panel.setSelectionFromTop(panelIdx, 300)
+        panel.setSelectionFromTop(panelIdx, ortaUst())
         h.removeCallbacks(panelKapatGorevi)
         h.postDelayed(panelKapatGorevi, 10_000)
     }
@@ -552,10 +583,47 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+
+    /** Secili satir ekranin ortasina yakin dursun. */
+    private fun ortaUst() = (resources.displayMetrics.heightPixels - dp(SATIR_DP)) / 2
+
+    /** Yalniz gorunen eski/yeni satirin rengi degisir; liste yeniden kurulmaz. */
     private fun panelGezin(yeni: Int) {
+        val eski = panelIdx
         panelIdx = yeni
-        adaptor.notifyDataSetChanged()
-        panel.setSelectionFromTop(panelIdx, 300)
+        for (i in 0 until panel.childCount) {
+            val t = panel.getChildAt(i).tag as? Satir ?: continue
+            if (t.poz == eski || t.poz == yeni) t.renkle()
+        }
+        panel.setSelectionFromTop(yeni, ortaUst())
+    }
+
+    private inner class Satir(val kok: LinearLayout) {
+        var poz = -1
+        val no = TextView(this@MainActivity)
+        val logo = ImageView(this@MainActivity)
+        val ad = TextView(this@MainActivity)
+
+        init {
+            kok.orientation = LinearLayout.HORIZONTAL
+            kok.gravity = Gravity.CENTER_VERTICAL
+            kok.setPadding(dp(20), 0, dp(20), 0)
+            kok.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(SATIR_DP))
+            no.textSize = 30f
+            no.setTextColor(Color.WHITE)
+            no.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            logo.scaleType = ImageView.ScaleType.FIT_CENTER
+            ad.textSize = 30f
+            ad.setTextColor(Color.WHITE)
+            ad.setSingleLine(true)
+            kok.addView(no, LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT))
+            kok.addView(logo, LinearLayout.LayoutParams(dp(112), dp(70)).apply { leftMargin = dp(16) })
+            kok.addView(ad, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(16) })
+            kok.tag = this
+        }
+
+        fun renkle() = kok.setBackgroundColor(if (poz == panelIdx) 0xFF1565C0.toInt() else Color.TRANSPARENT)
     }
 
     private inner class Adaptor : BaseAdapter() {
@@ -563,16 +631,16 @@ class MainActivity : Activity() {
         override fun getItem(p: Int) = liste.kanallar[p]
         override fun getItemId(p: Int) = p.toLong()
         override fun getView(p: Int, v: View?, parent: ViewGroup?): View {
-            val t = (v as? TextView) ?: TextView(this@MainActivity).apply {
-                textSize = 32f
-                setTextColor(Color.WHITE)
-                val d = resources.displayMetrics.density
-                setPadding((24 * d).toInt(), (14 * d).toInt(), (24 * d).toInt(), (14 * d).toInt())
-            }
+            val s = (v?.tag as? Satir) ?: Satir(LinearLayout(this@MainActivity))
             val k = getItem(p)
-            t.text = "${k.no}   ${k.ad}"
-            t.setBackgroundColor(if (p == panelIdx) 0xFF1565C0.toInt() else Color.TRANSPARENT)
-            return t
+            s.poz = p
+            s.no.text = k.no.toString()
+            s.ad.text = k.ad
+            val b = logolar.al(k.logo)
+            s.logo.setImageBitmap(b)
+            s.logo.visibility = if (b != null) View.VISIBLE else View.INVISIBLE  // hiza korunur
+            s.renkle()
+            return s.kok
         }
     }
 
@@ -600,6 +668,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val SAAT = 3_600_000L
+        private const val SATIR_DP = 84
         private val YONETILEN = setOf(
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP,
             KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
