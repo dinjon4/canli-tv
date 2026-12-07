@@ -19,6 +19,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.Gravity
 import android.widget.BaseAdapter
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -51,6 +52,10 @@ class MainActivity : Activity() {
     private lateinit var liste: Liste       // TV kanallari + sonuna mac ozeti girisleri (Birlesim)
     private lateinit var ozetEkrani: OzetEkrani
     private lateinit var oynaticiView: PlayerView
+    private lateinit var siteKap: FrameLayout
+    private lateinit var siteKapak: View
+    private lateinit var siteKapakLogo: ImageView
+    private lateinit var siteKapakAd: TextView
     private lateinit var bant: View
     private lateinit var bantNo: TextView
     private lateinit var bantLogo: ImageView
@@ -69,6 +74,16 @@ class MainActivity : Activity() {
     private var sira = UriSirasi(emptyList())
     private var zamanAsimi: Runnable? = null
     private var ekranda = false
+
+    // Site (WebView) oynatma: en fazla bir ornek; ExoPlayer ayni anda calismaz.
+    private var siteOyn: SiteOynatici? = null
+    private val siteSaglik = SiteSagligi()
+    private var siteEtiket = ""             // gunluge yalniz degisimler yazilir
+    private var siteSonDurum: SiteDurumu? = null
+    private var siteSonCevap = 0L
+    private var siteOynadi = false
+    private var siteCerezYazildi = false
+    private var siteTikYazildi = false
 
     private val saglik = Saglik()
     private val unut = Unutulma()
@@ -99,6 +114,10 @@ class MainActivity : Activity() {
         super.onCreate(b)
         setContentView(R.layout.activity_main)
         oynaticiView = findViewById(R.id.oynatici)
+        siteKap = findViewById(R.id.siteKap)
+        siteKapak = findViewById(R.id.siteKapak)
+        siteKapakLogo = findViewById(R.id.siteKapakLogo)
+        siteKapakAd = findViewById(R.id.siteKapakAd)
         bant = findViewById(R.id.bant)
         bantNo = findViewById(R.id.bantNo)
         bantLogo = findViewById(R.id.bantLogo)
@@ -159,6 +178,7 @@ class MainActivity : Activity() {
         h.removeCallbacksAndMessages(null)
         kusak++
         zamanAsimi = null
+        siteKapat()
         temizle()
         agKaydiniSil()
         oynaticiView.player = null
@@ -212,6 +232,7 @@ class MainActivity : Activity() {
         h.removeCallbacksAndMessages(null)
         kusak++
         zamanAsimi = null
+        siteKapat()
         temizle()
         player?.stop()
         flagKaldir()
@@ -306,6 +327,7 @@ class MainActivity : Activity() {
     private fun oynatBaslat() {
         val kanal = liste.kanallar.getOrNull(idx) ?: return
         kusak++
+        siteKapat()
         saglik.sifirla()
         mesajGizle()
         if (kanal.ozetMi()) {
@@ -318,14 +340,24 @@ class MainActivity : Activity() {
         flagAc()
         oynayanNo = kanal.no
         getSharedPreferences("ayar", MODE_PRIVATE).edit().putInt("no", kanal.no).apply()  // yalniz gercek TV kanali
-        if (player == null) oynaticiyiKur()
         if (!internetVar) {
             internetYok()
             return
         }
         internetBekliyor = false
         sira = UriSirasi(kanal.uris)
-        yukle(kusak)
+        kanalBaslat(kusak, kanal)
+    }
+
+    /** Kanalin sitesi varsa once site oynatici, yoksa (ya da site dustuyse) ExoPlayer linkleri. */
+    private fun kanalBaslat(k: Int, kanal: Kanal?) {
+        val site = kanal?.site
+        if (kanal != null && site != null) {
+            siteBaslat(k, kanal, site)
+        } else {
+            if (player == null) oynaticiyiKur()
+            yukle(k)
+        }
     }
 
     private fun yukle(k: Int) {
@@ -383,8 +415,9 @@ class MainActivity : Activity() {
                 internetYok()
                 return@postDelayed
             }
-            sira.bastan(kanalListede()?.uris)
-            yukle(kusak)  // mesaj, yayin gelene dek kalir (sessiz yeniden deneme)
+            val kanal = kanalListede()
+            sira.bastan(kanal?.uris)
+            kanalBaslat(kusak, kanal)  // mesaj, yayin gelene dek kalir (sessiz yeniden deneme); site varsa yine siteden basla
         }, bekle)
     }
 
@@ -394,6 +427,7 @@ class MainActivity : Activity() {
         iptalZamanAsimi()
         kusak++
         val k = kusak
+        siteKapat()
         player?.stop()
         durumMesaji = "İnternet bağlantısı yok"
         mesajCiz()
@@ -407,6 +441,136 @@ class MainActivity : Activity() {
             if (k != kusak || !internetBekliyor) return@postDelayed
             if (saglik.uykuyaGit(an())) flagKaldir() else uykuBekle(k)
         }, saglik.uykuKalan(an()))
+    }
+
+    // ---------------------------------------------------------------- site oynatici (WebView)
+
+    /** Siteyi acar; ExoPlayer birakilir (kodek tutmasin), kapak sayfa oynayana dek gorunur. */
+    private fun siteBaslat(k: Int, kanal: Kanal, url: String) {
+        siteKapat()
+        iptalZamanAsimi()
+        oynaticiView.player = null
+        player?.release()
+        player = null
+        val o = try {
+            SiteOynatici(this, siteKap, object : SiteOynatici.Dinleyici {
+                override fun surecGitti() {
+                    h.post { if (k == kusak && siteOyn != null) siteYedege(k) }
+                }
+            })
+        } catch (e: Throwable) {
+            SiteOynatici.gunluk("WebView olusturulamadi: " + e.javaClass.simpleName)
+            null
+        }
+        if (o == null) {
+            siteYedege(k)
+            return
+        }
+        siteOyn = o
+        siteEtiket = ""
+        siteSonDurum = null
+        siteOynadi = false
+        siteCerezYazildi = false
+        siteTikYazildi = false
+        siteSonCevap = an()
+        siteKapakAd.text = kanal.ad
+        val b = logolar.al(kanal.logo)
+        siteKapakLogo.setImageBitmap(b)
+        siteKapakLogo.visibility = if (b != null) View.VISIBLE else View.GONE
+        siteKap.visibility = View.VISIBLE
+        siteKapak.visibility = View.VISIBLE
+        siteSaglik.sifirla(an())
+        o.ac(url)
+        siteYokla(k)
+    }
+
+    /** WebView ve kapagi tamamen kaldirir. Birden fazla cagrilabilir. */
+    private fun siteKapat() {
+        siteOyn?.kapat()
+        siteOyn = null
+        siteKap.visibility = View.GONE
+        siteKapak.visibility = View.GONE
+    }
+
+    /** Site oynamadi / coktu: ExoPlayer linklerine gec. Hepsi de olmazsa Saglik beklemesi, sonra yine site. */
+    private fun siteYedege(k: Int) {
+        SiteOynatici.gunluk("yedege geciliyor (ExoPlayer)")
+        siteKapat()
+        saglik.kesildi(an())
+        kusak++
+        val yeni = kusak
+        sira = UriSirasi(kanalListede()?.uris ?: sira.uris)
+        if (player == null) oynaticiyiKur()
+        yukle(yeni)
+    }
+
+    /** Kapak gorunurken 1.5 sn, oynarken 5 sn'de bir; her tur sonrakini kendi kurar (zincir kopmaz). */
+    private fun siteYokla(k: Int) {
+        h.postDelayed({
+            if (k != kusak) return@postDelayed
+            val o = siteOyn ?: return@postDelayed
+            if (!aktifAgVar()) {
+                internetYok()
+                return@postDelayed
+            }
+            siteYokla(k)
+            if (an() - siteSonCevap > 15_000L) siteDurumu(k, o, null)  // WebView yanit vermiyor: oynamiyor say
+            o.durumSor { d ->
+                if (k == kusak && siteOyn === o) {
+                    siteSonCevap = an()
+                    siteDurumu(k, o, d)
+                }
+            }
+        }, if (siteKapak.visibility == View.VISIBLE) 1500L else 5000L)
+    }
+
+    private fun siteDurumu(k: Int, o: SiteOynatici, d: SiteDurumu?) {
+        val simdi = an()
+        if (d != null && d.oynuyor) siteOynadi = true
+        val etiket = when {
+            d == null -> "betik bekleniyor"
+            d.oynuyor && d.reklam -> "reklam oynuyor"
+            d.oynuyor -> "icerik oynuyor"
+            siteOynadi -> "takildi"
+            else -> "oynamiyor"
+        }
+        if (etiket != siteEtiket) {
+            siteEtiket = etiket
+            SiteOynatici.gunluk(etiket)
+        }
+        if (d != null) {
+            if (d.cerezReddedildi && !siteCerezYazildi) {
+                siteCerezYazildi = true
+                SiteOynatici.gunluk("cerez reddedildi")
+            }
+            if (d.oynatTiklandi && !siteTikYazildi) {
+                siteTikYazildi = true
+                SiteOynatici.gunluk("oynat tiklandi")
+            }
+            siteSonDurum = d
+            if (d.oynuyor && d.tam) {  // kapak ancak oynatici tam ekranda gercekten oynarken kalkar
+                siteKapak.visibility = View.GONE
+                saglik.yayinGeldi(simdi)
+                flagAc()
+                if (!internetBekliyor) mesajGizle()
+            }
+        }
+        when (siteSaglik.olcum(simdi, d?.oynuyor == true, d?.t ?: 0.0)) {
+            SiteSagligi.Karar.BEKLE -> {}
+            SiteSagligi.Karar.YENIDEN_YUKLE -> {
+                SiteOynatici.gunluk("zaman asimi, yeniden yukleniyor; son durum: $siteSonDurum")
+                siteKapak.visibility = View.VISIBLE
+                siteEtiket = ""
+                siteOynadi = false
+                siteCerezYazildi = false
+                siteTikYazildi = false
+                o.yenidenYukle()
+            }
+            SiteSagligi.Karar.YEDEGE_GEC -> {
+                SiteOynatici.gunluk("zaman asimi, son durum: $siteSonDurum")
+                siteYedege(k)
+            }
+        }
     }
 
     // ---------------------------------------------------------------- ag
@@ -532,6 +696,7 @@ class MainActivity : Activity() {
         ozetAcik = true
         iptalZamanAsimi()
         internetBekliyor = false
+        siteKapat()
         player?.stop()
         player?.clearMediaItems()
         flagKaldir()
@@ -646,6 +811,7 @@ class MainActivity : Activity() {
         idx = yeniIdx
         kusak++  // eski kanalin gecikmis olaylari/zamanlayicilari gecersiz
         iptalZamanAsimi()
+        siteKapat()
         mesajGizle()
         bantKanal()
         h.removeCallbacks(oynatGorevi)

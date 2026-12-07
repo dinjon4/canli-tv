@@ -151,6 +151,8 @@ def uret(kanallar, eski, yayinlar, dene):
         kayit = {'no': k['no'], 'ad': k['ad'], 'uris': karar(mevcut, adaylar, sonuc)}
         if k.get('logo'):
             kayit['logo'] = k['logo']
+        if k.get('site'):
+            kayit['site'] = k['site']  # yayincinin kendi canli yayin sayfasi (uygulama izinli alan adlarini yine suzer)
         cikti.append(kayit)
     return {'surum': 1,
             'guncelleme': datetime.now(timezone.utc).replace(microsecond=0).isoformat(),

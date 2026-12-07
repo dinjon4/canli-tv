@@ -1,6 +1,8 @@
 package tv.canli.basit
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -133,5 +135,99 @@ class MantikTest {
         assertEquals(Unutulma.Durum.DURDU, u.ilerle(2700))
         assertEquals(true, u.tus(3000))                // durdurulmustu: yut
         assertEquals(Unutulma.Durum.IZLIYOR, u.durum)
+    }
+
+    private fun siteListe(site: String?): Liste {
+        val s = if (site == null) "" else ",\"site\":\"$site\""
+        val k = (1..5).joinToString(",") {
+            """{"no":$it,"ad":"K$it","uris":["https://a.example.com/x"]${if (it == 1) s else ""}}"""
+        }
+        return ListeAyristirici.ayristir("""{"surum":1,"kanallar":[$k]}""")!!
+    }
+
+    @Test fun siteAlani() {
+        assertEquals("https://www.atv.com.tr/canli-yayin", siteListe("https://www.atv.com.tr/canli-yayin").kanallar[0].site)
+        assertEquals("https://nowtv.com.tr/canli-yayin", siteListe("https://nowtv.com.tr/canli-yayin").kanallar[0].site)
+        assertNull(siteListe(null).kanallar[0].site)
+        assertNull(siteListe("").kanallar[0].site)
+        assertNull(siteListe("http://www.atv.com.tr/canli-yayin").kanallar[0].site)       // https degil
+        assertNull(siteListe("https://evil.example.com/canli-yayin").kanallar[0].site)    // izinli degil
+        assertNull(siteListe("https://www.atv.com.tr.evil.com/x").kanallar[0].site)
+        assertNull(siteListe("https://www.atv.com.tr@evil.com/x").kanallar[0].site)
+        assertNull(siteListe("https://evil.com/?u=https://www.atv.com.tr/").kanallar[0].site)
+        assertNull(siteListe("https://www.atv.com.tr:8443/x").kanallar[0].site)
+        assertNull(siteListe("javascript:alert(1)").kanallar[0].site)
+        // site gecersizse kanal yine de uris ile calisir
+        assertEquals(listOf("https://a.example.com/x"), siteListe("https://evil.com/").kanallar[0].uris)
+    }
+
+    @Test fun siteGezintisi() {
+        val s = "https://www.nowtv.com.tr/canli-yayin"
+        assertTrue(SiteIzni.ayniSite(s, "https://www.nowtv.com.tr/dizi/x?a=1"))
+        assertTrue(SiteIzni.ayniSite(s, "https://nowtv.com.tr/"))
+        assertFalse(SiteIzni.ayniSite(s, "https://www.atv.com.tr/canli-yayin"))  // baska izinli site de engel
+        assertFalse(SiteIzni.ayniSite(s, "https://accounts.google.com/"))
+        assertFalse(SiteIzni.ayniSite(s, "about:blank"))
+        assertFalse(SiteIzni.ayniSite(s, null))
+        assertEquals("https://www.atv.com.tr/canli-yayin", SiteIzni.kisa("https://www.atv.com.tr/canli-yayin?token=abc#x"))
+    }
+
+    @Test fun siteDurumuAyristirma() {
+        val d = SiteDurumu.ayristir("""{"v":1,"oyn":true,"rek":false,"t":12.5,"tam":true,"hata":"","rza":true,"tik":true}""")!!
+        assertTrue(d.oynuyor); assertFalse(d.reklam); assertEquals(12.5, d.t, 0.0001)
+        assertTrue(d.tam); assertTrue(d.cerezReddedildi); assertTrue(d.oynatTiklandi)
+        assertNull(SiteDurumu.ayristir("null"))
+        assertNull(SiteDurumu.ayristir(null))
+        assertNull(SiteDurumu.ayristir("bozuk"))
+    }
+
+    @Test fun siteAcilisZamanAsimi() {
+        val s = SiteSagligi()
+        s.yuklemeBasladi(0)
+        assertEquals(SiteSagligi.Karar.BEKLE, s.olcum(44_000, false, 0.0))
+        assertEquals(SiteSagligi.Karar.YENIDEN_YUKLE, s.olcum(45_000, false, 0.0))
+        assertEquals(SiteSagligi.Karar.BEKLE, s.olcum(89_000, false, 0.0))          // yeni 45 sn
+        assertEquals(SiteSagligi.Karar.YEDEGE_GEC, s.olcum(90_000, false, 0.0))     // ikincisi de olmadi
+    }
+
+    @Test fun siteIlerleyenReklamOynamaSayilir() {
+        val s = SiteSagligi()
+        s.yuklemeBasladi(0)
+        // 40 sn reklam ilerliyor, sonra icerik: hic zaman asimi yok
+        var t = 0.0
+        for (sn in 1..80) {
+            t += 1.0
+            assertEquals(SiteSagligi.Karar.BEKLE, s.olcum(sn * 1000L, true, t))
+        }
+    }
+
+    @Test fun siteDurmaVeBirKezYenidenYukleme() {
+        val s = SiteSagligi()
+        s.yuklemeBasladi(0)
+        assertEquals(SiteSagligi.Karar.BEKLE, s.olcum(5_000, true, 1.0))             // oynuyor, ilerledi
+        assertEquals(SiteSagligi.Karar.BEKLE, s.olcum(34_000, true, 1.0))            // 29 sn durdu
+        assertEquals(SiteSagligi.Karar.YENIDEN_YUKLE, s.olcum(35_000, true, 1.0))    // 30 sn durdu (kararsiz: 30 sn oynamadi)
+        assertEquals(SiteSagligi.Karar.YEDEGE_GEC, s.olcum(80_000, false, 0.0))      // yeniden yuklemede de acilmadi
+    }
+
+    @Test fun siteKararliOynamadanSonraYenidenHak() {
+        val s = SiteSagligi()
+        s.yuklemeBasladi(0)
+        var t = 0.0
+        for (sn in 1..60) { t += 1.0; s.olcum(sn * 1000L, true, t) }                 // 60 sn kesintisiz
+        assertEquals(SiteSagligi.Karar.YENIDEN_YUKLE, s.olcum(90_000, true, t))      // 30 sn durdu
+        // yeniden yuklenen sayfa oynar, sonra yine durursa bir hak daha var
+        t = 0.0
+        for (sn in 1..40) { t += 1.0; s.olcum(90_000L + sn * 1000L, true, t) }
+        assertEquals(SiteSagligi.Karar.YENIDEN_YUKLE, s.olcum(160_000, true, t))
+    }
+
+    @Test fun siteSifirlaYenidenYuklemeHakkiniGeriVerir() {
+        val s = SiteSagligi()
+        s.yuklemeBasladi(0)
+        assertEquals(SiteSagligi.Karar.YENIDEN_YUKLE, s.olcum(45_000, false, 0.0))
+        s.sifirla(100_000)                                                           // yeni kanal acildi
+        assertEquals(SiteSagligi.Karar.BEKLE, s.olcum(144_000, false, 0.0))
+        assertEquals(SiteSagligi.Karar.YENIDEN_YUKLE, s.olcum(145_000, false, 0.0))  // hak geri geldi
     }
 }

@@ -1,11 +1,22 @@
 package tv.canli.basit
 
 import org.json.JSONObject
+import java.net.URI
 
 /** Android'siz saf mantik: liste ayristirma/dogrulama, dairesel gezinme, link sirasi, rakam girisi. */
 
-/** ozet >= 0: TV kanali degil, Birlesim ile eklenen "Mac Ozeti" girisi (OzetVeri.gorunen() sirasi). */
-data class Kanal(val no: Int, val ad: String, val uris: List<String>, val logo: String? = null, val ozet: Int = -1) {
+/**
+ * ozet >= 0: TV kanali degil, Birlesim ile eklenen "Mac Ozeti" girisi (OzetVeri.gorunen() sirasi).
+ * site: yayincinin kendi canli yayin sayfasi (izinli alan adli https), yoksa null; uris yedek olarak kalir.
+ */
+data class Kanal(
+    val no: Int,
+    val ad: String,
+    val uris: List<String>,
+    val logo: String? = null,
+    val ozet: Int = -1,
+    val site: String? = null,
+) {
     fun ozetMi() = ozet >= 0
 }
 
@@ -39,12 +50,133 @@ object ListeAyristirici {
                 val uris = (0 until u.length()).map { u.getString(it).trim() }.filter { httpsMi(it) }
                 if (uris.isEmpty()) continue
                 val logo = o.optString("logo", "").takeIf { LOGO.matches(it) }
-                kanallar.add(Kanal(no, ad, uris, logo))
+                val site = SiteIzni.gecerli(o.optString("site", "").trim())
+                kanallar.add(Kanal(no, ad, uris, logo, -1, site))
             }
             if (kanallar.size < 5) null else Liste(kanallar)
         } catch (e: Exception) {
             null
         }
+    }
+}
+
+/** Uygulamaya gomulu izinli yayinci alan adlari: liste dosyasi bunlarin disina cikaramaz. */
+object SiteIzni {
+    private val IZINLI = setOf("www.atv.com.tr", "atv.com.tr", "www.nowtv.com.tr", "nowtv.com.tr")
+
+    private fun host(url: String?): String? {
+        if (url.isNullOrEmpty()) return null
+        return try {
+            val u = URI(url)
+            if (!"https".equals(u.scheme, ignoreCase = true) || u.rawUserInfo != null) return null
+            if (u.port != -1 && u.port != 443) return null
+            u.host?.lowercase()?.takeIf { it in IZINLI }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** https + izinli alan adi ise url'nin kendisi, degilse null. */
+    fun gecerli(url: String?): String? = if (host(url) != null) url else null
+
+    /** hedef, sitenin kendi alan adlarinda mi (www'li/wwwsiz esdeger)? Ana cerceve gezintisi icin. */
+    fun ayniSite(site: String, hedef: String?): Boolean {
+        val a = host(site)?.removePrefix("www.") ?: return false
+        val b = host(hedef)?.removePrefix("www.") ?: return false
+        return a == b
+    }
+
+    /** Gunluk icin: sorgu ve parca olmadan https://alanadi/yol. */
+    fun kisa(url: String?): String {
+        if (url.isNullOrEmpty()) return "-"
+        return try {
+            val u = URI(url)
+            "${u.scheme}://${u.host}${u.rawPath.orEmpty()}"
+        } catch (e: Exception) {
+            "?"
+        }
+    }
+}
+
+/** Sayfadaki betigin (site_oynatici.js) verdigi durum: {v,oyn,rek,t,tam,hata,rza,tik}. */
+data class SiteDurumu(
+    val oynuyor: Boolean,   // icerik ya da reklam oynuyor (duraklamamis, veri var)
+    val reklam: Boolean,
+    val t: Double,          // icerik + reklam oynatma konumu (ilerleme olcusu)
+    val tam: Boolean,       // oynatici kutusu tum goruntu alanini kapliyor
+    val hata: String,
+    val cerezReddedildi: Boolean,
+    val oynatTiklandi: Boolean,
+) {
+    companion object {
+        fun ayristir(metin: String?): SiteDurumu? {
+            if (metin.isNullOrBlank()) return null
+            return try {
+                val o = JSONObject(metin)
+                SiteDurumu(
+                    o.optBoolean("oyn"), o.optBoolean("rek"), o.optDouble("t", 0.0), o.optBoolean("tam"),
+                    o.optString("hata", ""), o.optBoolean("rza"), o.optBoolean("tik"),
+                )
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+}
+
+/**
+ * Site oynaticisinin sagligi. Zaman (ms, monoton) parametreyle gelir.
+ * Yuklemeden 45 sn icinde hic ilerleme yoksa ya da oynarken 30 sn ilerleme durursa: bir kez yeniden yukle,
+ * tekrar olursa yedege (ExoPlayer linkleri) gec. 30 sn kesintisiz oynadiktan sonraki durma yeniden hak kazandirir.
+ */
+class SiteSagligi {
+    enum class Karar { BEKLE, YENIDEN_YUKLE, YEDEGE_GEC }
+
+    private var yuklemeBasi = 0L
+    private var yenidenYuklendi = false
+    private var oynadi = false
+    private var oynamaBasi = 0L
+    private var sonIlerleme = 0L
+    private var sonT = 0.0
+
+    /** Sayfa yuklenmeye baslarken (ilk yukleme ve yeniden yukleme). */
+    fun yuklemeBasladi(simdi: Long) {
+        yuklemeBasi = simdi
+        oynadi = false
+        sonT = 0.0
+    }
+
+    /** Yeni bir site kanali acilirken tum durumu sifirlar (yeniden yukleme hakki dahil). */
+    fun sifirla(simdi: Long) {
+        yenidenYuklendi = false
+        oynamaBasi = 0L
+        sonIlerleme = 0L
+        yuklemeBasladi(simdi)
+    }
+
+    /** Her yoklamada. oynuyor: duraklamamis; t: konum. */
+    fun olcum(simdi: Long, oynuyor: Boolean, t: Double): Karar {
+        if (oynuyor && Math.abs(t - sonT) > 0.01) {
+            if (!oynadi) {
+                oynadi = true
+                oynamaBasi = simdi
+            }
+            sonIlerleme = simdi
+        }
+        sonT = t
+        val kesinti = if (oynadi) simdi - sonIlerleme >= DURMA_MS else simdi - yuklemeBasi >= ACILIS_MS
+        if (!kesinti) return Karar.BEKLE
+        if (oynadi && sonIlerleme - oynamaBasi >= KARARLI_MS) yenidenYuklendi = false
+        if (yenidenYuklendi) return Karar.YEDEGE_GEC
+        yenidenYuklendi = true
+        yuklemeBasladi(simdi)
+        return Karar.YENIDEN_YUKLE
+    }
+
+    companion object {
+        const val ACILIS_MS = 45_000L
+        const val DURMA_MS = 30_000L
+        const val KARARLI_MS = 30_000L
     }
 }
 

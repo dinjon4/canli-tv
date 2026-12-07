@@ -54,6 +54,11 @@ class Uret(unittest.TestCase):
         eski = {'kanallar': [dict(no=1, ad='Bir', uris=[D])]}
         r = g.uret(self.KANALLAR, eski, [], lambda u: 'OK')
         self.assertEqual(r['kanallar'][0]['uris'], [D, A])
+    def test_site_alani_tasinir(self):
+        kanallar = [dict(self.KANALLAR[0], site='https://www.atv.com.tr/canli-yayin'), self.KANALLAR[1]]
+        r = g.uret(kanallar, {}, [], lambda u: 'OK')
+        self.assertEqual(r['kanallar'][0]['site'], 'https://www.atv.com.tr/canli-yayin')
+        self.assertNotIn('site', r['kanallar'][1])
     def test_yayin_kaynagi_yoksa_da_calisir(self):
         r = g.uret(self.KANALLAR, {}, [], lambda u: 'OLU')
         self.assertEqual(len(r['kanallar']), 2)
