@@ -32,6 +32,7 @@ _TR = str.maketrans({'İ': 'I', 'ı': 'I', 'i': 'I', 'Ö': 'O', 'Ç': 'C', 'Ş':
                      'ö': 'O', 'ç': 'C', 'ş': 'S', 'ğ': 'G', 'ü': 'U'})
 RET = ('SHORTS', 'BASKETBOL', 'VOLEYBOL', 'ACIKLAMA', 'TEKNIK DIREKTOR', 'MAC SONU', 'LIGUE 1', 'BUNDESLIGA',
        'LA LIGA', 'SERIE A', 'CHAMPIONS', 'EUROPA', 'KUPA')
+YASAKLI_ID = {'C0N1om-V5pI', 'nNI6V7pZblY'}   # Turkiye'de engelli Ingilizce Super Lig ozetleri
 
 
 def norm(s):
@@ -53,6 +54,8 @@ def siniflandir(baslik):
     elif 'TRENDYOL SUPER LIG' in n:
         lig = 'super'
     else:
+        return None
+    if lig == 'super' and 'HIGHLIGHTS' in n:
         return None
     mac = ''
     for parca in baslik.split('|'):
@@ -102,8 +105,11 @@ def uret(eski, girdiler, simdi=None, diziler=None):
     ligler = []
     for anahtar, ad, logo in LIGLER:
         videolar = {v['id']: v for v in onceki.get(logo, [])
-                    if isinstance(v, dict) and ID_DESENI.match(str(v.get('id', '')))}
+                    if isinstance(v, dict) and ID_DESENI.match(str(v.get('id', '')))
+                    and v.get('id') not in YASAKLI_ID}
         for g in girdiler:
+            if g['id'] in YASAKLI_ID:
+                continue
             s = siniflandir(g['baslik'])
             if s and s[0] == anahtar:
                 videolar[g['id']] = {'id': g['id'], 'baslik': s[1], 'alt': s[2], 'tarih': g['tarih']}

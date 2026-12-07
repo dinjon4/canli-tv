@@ -50,6 +50,39 @@ class BolumTest {
         assertEquals("0:10", BolumMantik.konumYazi(10.0, 0.0, false))
     }
 
+    @Test fun saatDakikaYazisi() {
+        assertEquals("0:00", BolumMantik.saatDakikaYazi(0))
+        assertEquals("0:24", BolumMantik.saatDakikaYazi(1440))
+        assertEquals("0:59", BolumMantik.saatDakikaYazi(3599))
+        assertEquals("1:00", BolumMantik.saatDakikaYazi(3600))
+        assertEquals("1:12", BolumMantik.saatDakikaYazi(4325))
+    }
+
+    @Test fun siteTazelemeOnBesSaniyeIkiDeneme() {
+        val t = SiteTazeleme()
+        t.basla(0)
+        assertFalse(t.karar(14_999))
+        assertTrue(t.karar(15_000))
+        assertFalse(t.karar(29_999))
+        assertTrue(t.karar(30_000))
+        assertFalse(t.karar(45_000))      // en fazla iki
+    }
+
+    @Test fun siteTazelemeDurumVeYeniYukleme() {
+        val t = SiteTazeleme()
+        t.basla(0)
+        t.durumGeldi()
+        assertFalse(t.karar(20_000))      // durum geldiyse yenileme yok
+
+        val u = SiteTazeleme()
+        u.basla(0)
+        assertTrue(u.karar(15_000))
+        u.yeniYukleme(20_000)             // deneme sayaci korunur
+        assertFalse(u.karar(34_999))
+        assertTrue(u.karar(35_000))
+        assertFalse(u.karar(50_000))
+    }
+
     @Test fun kayitKonumuSarmaHedefiniKullanir() {
         assertNull(BolumMantik.kayitKonumu(10.0, -1.0, -1.0, 3700, false))     // sarma uygulanmadi
         assertNull(BolumMantik.kayitKonumu(0.0, -1.0, -1.0, 0, false))

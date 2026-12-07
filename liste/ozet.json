@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-07T20:55:10+00:00",
+ "guncelleme": "2026-12-07T21:23:28+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -31,22 +31,10 @@
    "logo": "SuperLig",
    "videolar": [
     {
-     "id": "nNI6V7pZblY",
-     "baslik": "Kasımpaşa - Göztepe",
-     "alt": "",
-     "tarih": "2026-12-07T19:28:44+00:00"
-    },
-    {
      "id": "WXr3Tz3ki1o",
      "baslik": "Galatasaray - Çaykur Rizespor",
      "alt": "14. Hafta",
      "tarih": "2026-12-07T18:00:22+00:00"
-    },
-    {
-     "id": "C0N1om-V5pI",
-     "baslik": "Trabzonspor - Çorum FK",
-     "alt": "",
-     "tarih": "2026-12-06T18:17:35+00:00"
     }
    ]
   },
@@ -349,6 +337,12 @@
    "logo": "TRT1",
    "tur": "dizi",
    "videolar": [
+    {
+     "id": "HWabK42QbY0",
+     "baslik": "13. Bölüm",
+     "alt": "",
+     "tarih": "2026-12-07T20:58:53+00:00"
+    },
     {
      "id": "FexUS6mWCTU",
      "baslik": "12. Bölüm",

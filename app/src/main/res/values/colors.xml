@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="zemin">#0B1622</color>
+    <color name="yuzey">#14263A</color>
+    <color name="vurgu">#FFC247</color>
+    <color name="vurgu_yazi">#1A1200</color>
+    <color name="yazi">#FFFFFF</color>
+    <color name="yazi_ikincil">#C9D6E2</color>
+    <color name="cubuk_bos">#3A4D60</color>
+    <color name="cubuk_bos_secili">#C48F20</color>
+</resources>

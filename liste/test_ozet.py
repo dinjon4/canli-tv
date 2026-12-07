@@ -14,10 +14,11 @@ class Baslik(unittest.TestCase):
     def test_kabul(self):
         self.assertEqual(o.siniflandir('Tottenham - Arsenal | 14. Hafta MAÇ ÖZETİ | Premier League - 2026/27'),
                          ('premier', 'Tottenham - Arsenal', '14. Hafta'))
-        self.assertEqual(o.siniflandir('Trabzonspor - Çorum FK - Highlights/Özet | Trendyol Süper Lig - 2026/27'),
-                         ('super', 'Trabzonspor - Çorum FK', ''))
+        self.assertIsNone(o.siniflandir('Trabzonspor - Çorum FK - Highlights/Özet | Trendyol Süper Lig - 2026/27'))
         self.assertEqual(o.siniflandir('Beşiktaş - Gençlerbirliği | 11. HAFTA MAÇ ÖZETİ | Trendyol Süper Lig - 2026/27'),
                          ('super', 'Beşiktaş - Gençlerbirliği', '11. Hafta'))
+        self.assertEqual(o.siniflandir('Galatasaray - Çaykur Rizespor | 14. HAFTA MAÇ ÖZETİ | Trendyol Süper Lig - 2026/27'),
+                         ('super', 'Galatasaray - Çaykur Rizespor', '14. Hafta'))
 
     def test_kucuk_harf_ve_noktali_i(self):
         s = o.siniflandir('Aston Villa - Everton | 3. hafta maç özeti | premier league')
@@ -30,6 +31,7 @@ class Baslik(unittest.TestCase):
                   "ÖZET | Biotekno Bursaspor - Anadolu Efes | Türkiye Sigorta Basketbol Süper Ligi",
                   "Mohamed Salah'ın Klas Golü! | Trabzonspor - Çorum FK | Trendyol Süper Lig",
                   "Maç Sonu Teknik Direktör Açıklamaları | Trendyol Süper Lig",
+                  "Trabzonspor - Çorum FK - Highlights/Özet | Trendyol Süper Lig - 2026/27",
                   "Tottenham - Arsenal ÖZET | Premier League #shorts", '', None):
             self.assertIsNone(o.siniflandir(b), b)
 
@@ -65,6 +67,16 @@ class Uret(unittest.TestCase):
         self.assertEqual(r['ligler'][1]['videolar'][0]['baslik'], 'C - D')
         many = [self.g('%011d' % i, 'A - B | ÖZET | Premier League', '2026-12-%02dT10:00:00+00:00' % (i % 28 + 1)) for i in range(40)]
         self.assertEqual(len(o.uret({}, many)['ligler'][0]['videolar']), 20)
+
+    def test_yasakli_super_lig_idleri_atilir(self):
+        eski = {'ligler': [{'ad': 'x', 'logo': 'SuperLig', 'videolar': [
+            {'id': 'C0N1om-V5pI', 'baslik': 'Trabzonspor - Çorum FK', 'alt': '', 'tarih': '2026-12-01T10:00:00+00:00'},
+            {'id': 'nNI6V7pZblY', 'baslik': 'Kasımpaşa - Göztepe', 'alt': '', 'tarih': '2026-12-02T10:00:00+00:00'},
+            {'id': 'abcdefghijk', 'baslik': 'A - B', 'alt': '', 'tarih': '2026-12-03T10:00:00+00:00'},
+        ]}]}
+        yeni = [self.g('C0N1om-V5pI', 'A - B | ÖZET | Trendyol Süper Lig', '2026-12-04T10:00:00+00:00')]
+        r = o.uret(eski, yeni)
+        self.assertEqual([v['id'] for v in r['ligler'][1]['videolar']], ['abcdefghijk'])
 
 
 if __name__ == '__main__':

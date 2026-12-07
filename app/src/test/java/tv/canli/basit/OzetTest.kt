@@ -90,11 +90,11 @@ class OzetTest {
         val g = OzetGezgin(10)
         assertEquals(0, g.ilk())
         repeat(3) { g.asagi() }
-        assertEquals(0, g.ilk())      // 3: ortada, henuz kayma yok
+        assertEquals(1, g.ilk())      // 3: ikinci satir ustte
         repeat(4) { g.asagi() }       // 7
-        assertEquals(3, g.ilk())      // son satirlar ekranda
+        assertEquals(5, g.ilk())      // son satirlar ekranda
         g.secili = 9
-        assertEquals(3, g.ilk())
+        assertEquals(5, g.ilk())
         g.asagi()
         assertEquals(0, g.secili)     // dairesel
         g.yukari()

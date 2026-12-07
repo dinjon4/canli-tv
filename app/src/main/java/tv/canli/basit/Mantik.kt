@@ -198,6 +198,42 @@ class SiteSagligi {
 }
 
 /**
+ * Sayfa hic yuklenmediyse (15 sn boyunca hicbir durum gelmediyse) WebView'i yenileme karari.
+ * En fazla iki kez; her yeni yuklemede 15 sn yeniden baslar, saglik saati etkilenmez.
+ */
+class SiteTazeleme(private val esikMs: Long = 15_000L, private val enFazla: Int = 2) {
+    private var baslangic = 0L
+    private var deneme = 0
+    private var durumGeldi = false
+
+    /** Yeni kanal/bolum acildi: sayaclar sifirlanir. */
+    fun basla(simdi: Long) {
+        baslangic = simdi
+        deneme = 0
+        durumGeldi = false
+    }
+
+    /** Ayni acilis icinde yeni WebView: yalniz 15 sn penceresi yeniden baslar. */
+    fun yeniYukleme(simdi: Long) {
+        baslangic = simdi
+        durumGeldi = false
+    }
+
+    fun durumGeldi() {
+        durumGeldi = true
+    }
+
+    /** true: yeni WebView acilmali. Karar verildiginde sonraki pencere baslar. */
+    fun karar(simdi: Long): Boolean {
+        if (durumGeldi || deneme >= enFazla) return false
+        if (simdi - baslangic < esikMs) return false
+        deneme++
+        baslangic = simdi
+        return true
+    }
+}
+
+/**
  * Dizi bolum oynatmasinin saf kararlari: kaldigi yerden devam, sarma siniri, sure yazisi,
  * kayitli konum sirasinin siniri.
  */
@@ -269,6 +305,12 @@ object BolumMantik {
         val k = sureYazi(konum.toInt())
         val metin = if (sure > 0.0) "$k / ${sureYazi(sure.toInt())}" else k
         return if (duraklat) "❚❚ $metin" else metin
+    }
+
+    /** Liste icin saat:dakika: 1440 -> "0:24", 4325 -> "1:12". */
+    fun saatDakikaYazi(sn: Int): String {
+        val t = sn.coerceAtLeast(0)
+        return "${t / 3600}:${((t / 60) % 60).toString().padStart(2, '0')}"
     }
 
     /** id'yi siranin sonuna tasir (en yeni); en fazla [enFazla] tutar. */

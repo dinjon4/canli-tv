@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.graphics.Typeface
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -13,6 +13,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -62,6 +67,13 @@ class MainActivity : Activity() {
     private lateinit var bantLogo: ImageView
     private lateinit var bantAd: TextView
     private lateinit var bantYazi: TextView
+    private lateinit var bolumBar: View
+    private lateinit var bolumBaslik: TextView
+    private lateinit var bolumKonum: TextView
+    private lateinit var bolumSure: TextView
+    private lateinit var bolumCubukDolu: View
+    private lateinit var bolumCubukKalan: View
+    private lateinit var bolumIpuclari: TextView
     private lateinit var logolar: LogoOnbellegi
     private lateinit var mesaj: TextView
     private lateinit var panel: ListView
@@ -85,6 +97,8 @@ class MainActivity : Activity() {
     private var siteOynadi = false
     private var siteCerezYazildi = false
     private var siteTikYazildi = false
+    private var siteUrl = ""
+    private val siteTazeleme = SiteTazeleme()
 
     // Dizi bolumu: ozet ekranindaki bir video "site" ile acilinca bolum modu.
     private var bolumAcik = false
@@ -103,6 +117,7 @@ class MainActivity : Activity() {
     private var bolumSonSar = 0L
     private var bolumSonKayit = 0L
     private val bolumSarGorevi = Runnable { bolumSarGonder() }
+    private val bolumBarGizle = Runnable { bolumBar.visibility = View.GONE }
 
     private val saglik = Saglik()
     private val unut = Unutulma()
@@ -144,6 +159,13 @@ class MainActivity : Activity() {
         bantLogo = findViewById(R.id.bantLogo)
         bantAd = findViewById(R.id.bantAd)
         bantYazi = findViewById(R.id.bantYazi)
+        bolumBar = findViewById(R.id.bolumBar)
+        bolumBaslik = findViewById(R.id.bolumBaslik)
+        bolumKonum = findViewById(R.id.bolumKonum)
+        bolumSure = findViewById(R.id.bolumSure)
+        bolumCubukDolu = findViewById(R.id.bolumCubukDolu)
+        bolumCubukKalan = findViewById(R.id.bolumCubukKalan)
+        bolumIpuclari = findViewById(R.id.bolumIpuclari)
         logolar = LogoOnbellegi(this)
         mesaj = findViewById(R.id.mesaj)
         panel = findViewById(R.id.panel)
@@ -509,27 +531,7 @@ class MainActivity : Activity() {
         oynaticiView.player = null
         player?.release()
         player = null
-        val o = try {
-            SiteOynatici(this, siteKap, object : SiteOynatici.Dinleyici {
-                override fun surecGitti() {
-                    h.post { if (k == kusak && siteOyn != null) siteYedege(k) }
-                }
-            })
-        } catch (e: Throwable) {
-            SiteOynatici.gunluk("WebView olusturulamadi: " + e.javaClass.simpleName)
-            null
-        }
-        if (o == null) {
-            siteYedege(k)
-            return
-        }
-        siteOyn = o
-        siteEtiket = ""
-        siteSonDurum = null
-        siteOynadi = false
-        siteCerezYazildi = false
-        siteTikYazildi = false
-        siteSonCevap = an()
+        siteUrl = url
         siteKapakAd.text = ad
         siteKapakBolum.text = bolum?.baslik.orEmpty()
         siteKapakBolum.visibility = if (bolum == null) View.GONE else View.VISIBLE
@@ -538,9 +540,52 @@ class MainActivity : Activity() {
         siteKapakLogo.visibility = if (b != null) View.VISIBLE else View.GONE
         siteKap.visibility = View.VISIBLE
         siteKapak.visibility = View.VISIBLE
+        siteTazeleme.basla(an())
+        if (!siteWebViewKur(k)) return
         siteSaglik.sifirla(an())
-        o.ac(url)
         siteYokla(k)
+    }
+
+    /** Yeni bir SiteOynatici kurar; siteYokla zincirini baslatmaz. Basarisizsa yedege/hataya gecer. */
+    private fun siteWebViewKur(k: Int): Boolean {
+        val ref = arrayOfNulls<SiteOynatici>(1)
+        val o = try {
+            SiteOynatici(this, siteKap, object : SiteOynatici.Dinleyici {
+                override fun surecGitti() {
+                    // Eski ornegin gecikmis cagrisi yeni WebView'i etkilemez.
+                    h.post { if (k == kusak && siteOyn != null && siteOyn === ref[0]) siteYedege(k) }
+                }
+            })
+        } catch (e: Throwable) {
+            SiteOynatici.gunluk("WebView olusturulamadi: " + e.javaClass.simpleName)
+            null
+        }
+        if (o == null) {
+            siteYedege(k)
+            return false
+        }
+        ref[0] = o
+        siteOyn = o
+        siteEtiket = ""
+        siteSonDurum = null
+        siteOynadi = false
+        siteCerezYazildi = false
+        siteTikYazildi = false
+        siteSonCevap = an()
+        siteKap.visibility = View.VISIBLE
+        siteKapak.visibility = View.VISIBLE
+        o.ac(siteUrl)
+        return true
+    }
+
+    /** Ayni kusak altinda yeni WebView; mevcut siteYokla zinciri devam eder. Saglik saati sifirlanmaz. */
+    private fun siteYenidenAc(k: Int) {
+        if (k != kusak) return
+        SiteOynatici.gunluk("yeni WebView aciliyor")
+        siteOyn?.kapat()
+        siteOyn = null
+        siteTazeleme.yeniYukleme(an())
+        siteWebViewKur(k)
     }
 
     /** WebView ve kapagi tamamen kaldirir. Birden fazla cagrilabilir. */
@@ -577,6 +622,10 @@ class MainActivity : Activity() {
                 return@postDelayed
             }
             siteYokla(k)
+            if (siteTazeleme.karar(an())) {
+                siteYenidenAc(k)   // hic durum gelmedi: WebView'i degistir
+                return@postDelayed
+            }
             if (an() - siteSonCevap > 15_000L) siteDurumu(k, o, null)  // WebView yanit vermiyor: oynamiyor say
             o.durumSor { d ->
                 if (k == kusak && siteOyn === o) {
@@ -588,6 +637,7 @@ class MainActivity : Activity() {
     }
 
     private fun siteDurumu(k: Int, o: SiteOynatici, d: SiteDurumu?) {
+        if (d != null) siteTazeleme.durumGeldi()
         val simdi = an()
         if (d != null && d.oynuyor) siteOynadi = true
         val etiket = when {
@@ -651,7 +701,7 @@ class MainActivity : Activity() {
                     h.removeCallbacks(bolumSarGorevi)
                     bolumSonDurum = null
                 }
-                o.yenidenYukle()
+                siteYenidenAc(k)
             }
             SiteSagligi.Karar.YEDEGE_GEC -> {
                 SiteOynatici.gunluk("zaman asimi, son durum: $siteSonDurum")
@@ -851,6 +901,8 @@ class MainActivity : Activity() {
         iptalZamanAsimi()
         bant.visibility = View.GONE
         h.removeCallbacks(bantGizle)
+        bolumBar.visibility = View.GONE
+        h.removeCallbacks(bolumBarGizle)
         h.removeCallbacks(bolumSarGorevi)
         flagAc()
         val k = ++kusak
@@ -863,7 +915,9 @@ class MainActivity : Activity() {
         siteKapat()
         h.removeCallbacks(bantGizle)
         h.removeCallbacks(bolumSarGorevi)
+        h.removeCallbacks(bolumBarGizle)
         bant.visibility = View.GONE
+        bolumBar.visibility = View.GONE
         bolumAcik = false
         bolumDuraklat = false
         bolumSonDurum = null
@@ -950,15 +1004,15 @@ class MainActivity : Activity() {
         bolumDuraklat = true
         siteOyn?.komut("duraklat")
         flagKaldir()
-        konumGoster(BolumMantik.konumYazi(gorunenKonum(d), d.sure, true), true)
+        bolumBarGoster(gorunenKonum(d), d.sure, true, true)
     }
 
     private fun bolumDevamEt() {
         bolumDuraklat = false
         siteOyn?.komut("oynat")
         flagAc()
-        bant.visibility = View.GONE
-        h.removeCallbacks(bantGizle)
+        bolumBar.visibility = View.GONE
+        h.removeCallbacks(bolumBarGizle)
     }
 
     /** Bir sarma adimi: tekrar hizini sinirla, hedefi/konum yazisini hemen guncelle. */
@@ -977,7 +1031,7 @@ class MainActivity : Activity() {
         bolumSarBekliyor = true
         h.removeCallbacks(bolumSarGorevi)
         h.postDelayed(bolumSarGorevi, BolumMantik.SAR_GECIKME_MS)
-        konumGoster(BolumMantik.konumYazi(hedef, d.sure, bolumDuraklat), bolumDuraklat)
+        bolumBarGoster(hedef, d.sure, bolumDuraklat, bolumDuraklat)
     }
 
     /** Son adimdan 400 ms sonra tek bir sar komutu. */
@@ -992,17 +1046,56 @@ class MainActivity : Activity() {
         siteOyn?.komut("sar", hedef)
     }
 
-    /** Konum yazisi mevcut bant gorunumunde; sarmadan 3 sn sonra gizlenir, duraklamada kalir. */
-    private fun konumGoster(metin: String, kalici: Boolean) {
-        if (metin.isEmpty()) return
-        bantNo.visibility = View.GONE
-        bantLogo.visibility = View.GONE
-        bantAd.visibility = View.GONE
-        bantYazi.text = metin
-        bantYazi.visibility = View.VISIBLE
-        bant.visibility = View.VISIBLE
-        h.removeCallbacks(bantGizle)
-        if (!kalici) h.postDelayed(bantGizle, 3000)
+    /** Bolum karti: baslik, konum / sure, ilerleme cubugu ve duraklama ipuclari. */
+    private fun bolumBarGoster(konum: Double, sure: Double, duraklat: Boolean, kalici: Boolean) {
+        bolumBaslik.text = if (duraklat) "Durduruldu" else bolumVideo?.baslik.orEmpty()
+        bolumKonum.text = BolumMantik.sureYazi(konum.toInt())
+        if (sure > 0.0) {
+            bolumSure.text = " / " + BolumMantik.sureYazi(sure.toInt())
+            bolumSure.visibility = View.VISIBLE
+            val oran = (konum / sure).coerceIn(0.0, 1.0).toFloat()
+            (bolumCubukDolu.layoutParams as LinearLayout.LayoutParams).let {
+                it.weight = oran
+                bolumCubukDolu.layoutParams = it
+            }
+            (bolumCubukKalan.layoutParams as LinearLayout.LayoutParams).let {
+                it.weight = 1f - oran
+                bolumCubukKalan.layoutParams = it
+            }
+        } else {
+            bolumSure.text = ""
+            bolumSure.visibility = View.GONE
+            (bolumCubukDolu.layoutParams as LinearLayout.LayoutParams).let {
+                it.weight = 0f
+                bolumCubukDolu.layoutParams = it
+            }
+            (bolumCubukKalan.layoutParams as LinearLayout.LayoutParams).let {
+                it.weight = 1f
+                bolumCubukKalan.layoutParams = it
+            }
+        }
+        if (duraklat) {
+            val sp = SpannableString("OK devam    ◀︎ ▶︎ geri / ileri sar    GERİ bölüm listesi")
+            vurgula(sp, "OK")
+            vurgula(sp, "◀︎ ▶︎")
+            vurgula(sp, "GERİ")
+            bolumIpuclari.text = sp
+            bolumIpuclari.visibility = View.VISIBLE
+        } else {
+            bolumIpuclari.visibility = View.GONE
+        }
+        bolumBar.visibility = View.VISIBLE
+        h.removeCallbacks(bolumBarGizle)
+        if (!kalici) h.postDelayed(bolumBarGizle, 3000)
+    }
+
+    private fun vurgula(sp: SpannableString, kelime: String) {
+        var i = sp.indexOf(kelime)
+        while (i >= 0) {
+            sp.setSpan(ForegroundColorSpan(getColor(R.color.vurgu)), i, i + kelime.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sp.setSpan(StyleSpan(Typeface.BOLD), i, i + kelime.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            i = sp.indexOf(kelime, i + kelime.length)
+        }
     }
 
     /** Her ~15 sn (ve cikista) icerik konumu; devam sarmasi yansimadan kucuk konum yazilmaz. */
@@ -1022,7 +1115,8 @@ class MainActivity : Activity() {
         val eski = p.getString(SIRA, "").orEmpty().split(',').filter { it.isNotEmpty() }
         val yeni = BolumMantik.sira(eski, v.id)
         val e = p.edit().putInt(KONUM + v.id, sn).putString(SIRA, yeni.joinToString(","))
-        for (x in BolumMantik.dusenler(eski, yeni)) e.remove(KONUM + x)
+        if (d.sure > 0.0) e.putInt(SURE + v.id, d.sure.toInt())
+        for (x in BolumMantik.dusenler(eski, yeni)) e.remove(KONUM + x).remove(SURE + x)
         e.apply()
     }
 
@@ -1030,7 +1124,7 @@ class MainActivity : Activity() {
         val p = diziPrefs()
         val eski = p.getString(SIRA, "").orEmpty().split(',').filter { it.isNotEmpty() }
         val yeni = eski.filter { it != id }
-        p.edit().remove(KONUM + id).putString(SIRA, yeni.joinToString(",")).apply()
+        p.edit().remove(KONUM + id).remove(SURE + id).putString(SIRA, yeni.joinToString(",")).apply()
     }
 
     /** Site durumu geldi: kaldigi yer, konum yazisi, duzenli kayit, bitis. */
@@ -1040,8 +1134,8 @@ class MainActivity : Activity() {
         if (d.reklam) {
             if (bolumDuraklat) {   // sayfa reklam sirasinda duraklatmayi reddetti
                 bolumDuraklat = false
-                bant.visibility = View.GONE
-                h.removeCallbacks(bantGizle)
+                bolumBar.visibility = View.GONE
+                h.removeCallbacks(bolumBarGizle)
                 flagAc()
             }
             return
@@ -1064,7 +1158,7 @@ class MainActivity : Activity() {
                 bolumDevamDeneme = 0
                 bolumSonDevam = an()
                 siteOyn?.komut("sar", bolumHedef)
-                konumGoster(BolumMantik.konumYazi(bolumHedef, d.sure, false), false)
+                bolumBarGoster(bolumHedef, d.sure, false, false)
             } else {
                 bolumBekleyenDevam = 0
             }
@@ -1083,7 +1177,7 @@ class MainActivity : Activity() {
         }
         if (bolumHedef >= 0 && d.konum >= bolumHedef - 5.0) bolumHedef = -1.0
         if (bolumDuraklat) {
-            konumGoster(BolumMantik.konumYazi(gorunenKonum(d), d.sure, true), true)
+            bolumBarGoster(gorunenKonum(d), d.sure, true, true)
         } else if (d.oynuyor) {
             bolumKonumKaydet(zorla = false)
         }
@@ -1300,31 +1394,66 @@ class MainActivity : Activity() {
         panel.setSelectionFromTop(yeni, ortaUst())
     }
 
-    private inner class Satir(val kok: LinearLayout) {
+    private inner class Satir(val dis: LinearLayout, val baslik: TextView, val kok: LinearLayout) {
         var poz = -1
         val no = TextView(this@MainActivity)
         val logo = ImageView(this@MainActivity)
         val ad = TextView(this@MainActivity)
 
         init {
+            dis.orientation = LinearLayout.VERTICAL
+            baslik.textSize = 20f
+            baslik.setTextColor(getColor(R.color.vurgu))
+            baslik.setTypeface(null, Typeface.BOLD)
+            baslik.setPadding(dp(32), dp(10), dp(16), dp(6))
+            baslik.visibility = View.GONE
+            dis.addView(baslik, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
             kok.orientation = LinearLayout.HORIZONTAL
             kok.gravity = Gravity.CENTER_VERTICAL
-            kok.setPadding(dp(20), 0, dp(20), 0)
-            kok.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(SATIR_DP))
+            kok.setPadding(dp(16), 0, dp(16), 0)
             no.textSize = 30f
-            no.setTextColor(Color.WHITE)
+            no.setTypeface(null, Typeface.BOLD)
             no.gravity = Gravity.END or Gravity.CENTER_VERTICAL
             logo.scaleType = ImageView.ScaleType.FIT_CENTER
             ad.textSize = 30f
-            ad.setTextColor(Color.WHITE)
             ad.setSingleLine(true)
-            kok.addView(no, LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT))
-            kok.addView(logo, LinearLayout.LayoutParams(dp(112), dp(70)).apply { leftMargin = dp(16) })
-            kok.addView(ad, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(16) })
-            kok.tag = this
+            ad.ellipsize = TextUtils.TruncateAt.END
+            kok.addView(no, LinearLayout.LayoutParams(dp(42), ViewGroup.LayoutParams.WRAP_CONTENT))
+            kok.addView(logo, LinearLayout.LayoutParams(dp(84), dp(54)).apply { leftMargin = dp(12) })
+            kok.addView(ad, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
+            dis.addView(kok, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(SATIR_DP)).apply {
+                leftMargin = dp(16)
+                rightMargin = dp(16)
+            })
+            dis.tag = this
         }
 
-        fun renkle() = kok.setBackgroundColor(if (poz == panelIdx) 0xFF1565C0.toInt() else Color.TRANSPARENT)
+        fun renkle() {
+            val secili = poz == panelIdx
+            if (secili) kok.setBackgroundResource(R.drawable.bg_satir_secili) else kok.background = null
+            no.setTextColor(getColor(if (secili) R.color.vurgu_yazi else R.color.yazi_ikincil))
+            ad.setTextColor(getColor(if (secili) R.color.vurgu_yazi else R.color.yazi))
+            ad.setTypeface(null, if (secili) Typeface.BOLD else Typeface.NORMAL)
+            no.setTypeface(null, Typeface.BOLD)
+        }
+    }
+
+    /** Ozet ligi dizi mi? (once gorunen() sirasina bakilir) */
+    private fun ligDizi(k: Kanal): Boolean =
+        k.ozetMi() && ozetVeri?.gorunen()?.getOrNull(k.ozet)?.dizi == true
+
+    private fun ilkGiris(dizi: Boolean): Int =
+        liste.kanallar.indexOfFirst { it.ozetMi() && ligDizi(it) == dizi }
+
+    private fun panelBasligi(p: Int): String? {
+        val k = liste.kanallar.getOrNull(p) ?: return null
+        if (!k.ozetMi()) return null
+        return when (p) {
+            ilkGiris(false) -> "MAÇ ÖZETLERİ"
+            ilkGiris(true) -> "DİZİLER"
+            else -> null
+        }
     }
 
     private inner class Adaptor : BaseAdapter() {
@@ -1332,16 +1461,23 @@ class MainActivity : Activity() {
         override fun getItem(p: Int) = liste.kanallar[p]
         override fun getItemId(p: Int) = p.toLong()
         override fun getView(p: Int, v: View?, parent: ViewGroup?): View {
-            val s = (v?.tag as? Satir) ?: Satir(LinearLayout(this@MainActivity))
+            val s = (v?.tag as? Satir) ?: Satir(
+                LinearLayout(this@MainActivity),
+                TextView(this@MainActivity),
+                LinearLayout(this@MainActivity),
+            )
             val k = getItem(p)
             s.poz = p
+            val bas = panelBasligi(p)
+            s.baslik.text = bas.orEmpty()
+            s.baslik.visibility = if (bas == null) View.GONE else View.VISIBLE
             s.no.text = k.no.toString()
             s.ad.text = k.ad
             val b = logolar.al(k.logo)
             s.logo.setImageBitmap(b)
             s.logo.visibility = if (b != null) View.VISIBLE else View.INVISIBLE  // hiza korunur
             s.renkle()
-            return s.kok
+            return s.dis
         }
     }
 
@@ -1369,8 +1505,9 @@ class MainActivity : Activity() {
 
     companion object {
         private const val SAAT = 3_600_000L
-        private const val SATIR_DP = 84
+        private const val SATIR_DP = 76
         private const val KONUM = "v_"       // SharedPreferences "dizi": video kimligi -> sn
+        private const val SURE = "s_"        // ayni video -> icerik suresi (sn)
         private const val SIRA = "sira"      // en yeni sonda; en cok BolumMantik.EN_FAZLA_KAYIT
 
         private val YONETILEN = setOf(

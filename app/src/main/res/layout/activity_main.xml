@@ -28,7 +28,7 @@
         android:id="@+id/siteKapak"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@android:color/black"
+        android:background="@color/zemin"
         android:clickable="false"
         android:focusable="false"
         android:gravity="center"
@@ -47,7 +47,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:singleLine="true"
-            android:textColor="@android:color/white"
+            android:textColor="@color/yazi"
             android:textSize="48sp"
             android:textStyle="bold" />
 
@@ -57,8 +57,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:singleLine="true"
-            android:textColor="#B0BEC5"
-            android:textSize="28sp"
+            android:textColor="@color/yazi_ikincil"
+            android:textSize="32sp"
             android:visibility="gone" />
 
         <TextView
@@ -66,7 +66,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="Yükleniyor…"
-            android:textColor="#B0BEC5"
+            android:textColor="@color/yazi_ikincil"
             android:textSize="30sp" />
     </LinearLayout>
 
@@ -74,56 +74,68 @@
         android:id="@+id/ozet"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#101820"
-        android:orientation="vertical"
-        android:padding="24dp"
+        android:background="@color/zemin"
+        android:orientation="horizontal"
         android:visibility="gone">
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_width="310dp"
+            android:layout_height="match_parent"
+            android:background="@color/yuzey"
+            android:orientation="vertical"
+            android:paddingStart="28dp"
+            android:paddingTop="44dp"
+            android:paddingEnd="28dp"
+            android:paddingBottom="44dp">
 
             <ImageView
                 android:id="@+id/ozetLogo"
-                android:layout_width="112dp"
-                android:layout_height="70dp"
-                android:layout_marginEnd="24dp"
+                android:layout_width="170dp"
+                android:layout_height="106dp"
                 android:scaleType="fitCenter" />
 
             <TextView
                 android:id="@+id/ozetAd"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:textColor="@android:color/white"
-                android:textSize="40sp"
+                android:layout_marginTop="22dp"
+                android:ellipsize="end"
+                android:maxLines="3"
+                android:textColor="@color/yazi"
+                android:textSize="38sp"
                 android:textStyle="bold" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/ozetIpucu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="6dp"
+                android:textColor="@color/yazi_ikincil"
+                android:textSize="24sp" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/ozetSatirlar"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="12dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical" />
-
-        <TextView
-            android:id="@+id/ozetIpucu"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:textColor="#B0BEC5"
-            android:textSize="26sp" />
+            android:orientation="vertical"
+            android:paddingStart="32dp"
+            android:paddingTop="44dp"
+            android:paddingEnd="32dp" />
     </LinearLayout>
 
     <ListView
         android:id="@+id/panel"
-        android:layout_width="560dp"
+        android:layout_width="580dp"
         android:layout_height="match_parent"
-        android:background="#F0101820"
+        android:layout_gravity="start"
+        android:background="@drawable/bg_panel"
         android:divider="@null"
         android:dividerHeight="0dp"
         android:focusable="false"
@@ -134,13 +146,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginLeft="80dp"
-        android:layout_marginRight="80dp"
-        android:background="#CC000000"
+        android:layout_marginStart="80dp"
+        android:layout_marginEnd="80dp"
+        android:background="@drawable/bg_mesaj"
         android:gravity="center"
-        android:padding="24dp"
-        android:textColor="@android:color/white"
-        android:textSize="34sp"
+        android:padding="32dp"
+        android:textColor="@color/yazi"
+        android:textSize="36sp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -148,46 +160,136 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#CC101820"
-        android:gravity="center"
+        android:layout_marginStart="40dp"
+        android:layout_marginEnd="40dp"
+        android:layout_marginBottom="32dp"
+        android:background="@drawable/bg_bant"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="14dp"
-        android:paddingBottom="14dp"
+        android:paddingStart="28dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="28dp"
+        android:paddingBottom="18dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/bantNo"
-            android:layout_width="96dp"
+            android:layout_width="76dp"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:textColor="@android:color/white"
-            android:textSize="48sp"
+            android:gravity="end|center_vertical"
+            android:textColor="@color/vurgu"
+            android:textSize="60sp"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/bantLogo"
-            android:layout_width="160dp"
-            android:layout_height="100dp"
+            android:layout_width="130dp"
+            android:layout_height="82dp"
             android:layout_marginStart="24dp"
-            android:layout_marginEnd="24dp"
             android:scaleType="fitCenter" />
 
         <TextView
             android:id="@+id/bantAd"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:maxWidth="640dp"
+            android:layout_marginStart="24dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
             android:singleLine="true"
-            android:textColor="@android:color/white"
-            android:textSize="48sp"
+            android:textColor="@color/yazi"
+            android:textSize="50sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/bantYazi"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@android:color/white"
-            android:textSize="48sp"
+            android:singleLine="true"
+            android:textColor="@color/yazi"
+            android:textSize="40sp"
             android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bolumBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="40dp"
+        android:layout_marginEnd="40dp"
+        android:layout_marginBottom="32dp"
+        android:background="@drawable/bg_bant"
+        android:orientation="vertical"
+        android:paddingStart="28dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="28dp"
+        android:paddingBottom="18dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/bolumBaslik"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/yazi"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/bolumKonum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:textColor="@color/yazi"
+                android:textSize="40sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/bolumSure"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/yazi_ikincil"
+                android:textSize="40sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/bolumCubuk"
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_cubuk"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/bolumCubukDolu"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_cubuk_dolu" />
+
+            <View
+                android:id="@+id/bolumCubukKalan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/bolumIpuclari"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:lineSpacingExtra="4dp"
+            android:textColor="@color/yazi_ikincil"
+            android:textSize="24sp"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

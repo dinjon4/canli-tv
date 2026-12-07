@@ -111,7 +111,7 @@ class OzetGezgin(var n: Int = 0) {
     fun ilk(gorunen: Int = SATIR): Int = (secili - gorunen / 2).coerceIn(0, maxOf(0, n - gorunen))
 
     companion object {
-        const val SATIR = 7
+        const val SATIR = 5
     }
 }
 
