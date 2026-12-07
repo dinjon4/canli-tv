@@ -68,6 +68,19 @@ class BolumTest {
         assertFalse(t.karar(45_000))      // en fazla iki
     }
 
+    @Test fun beklemeOnBesDakika() {
+        assertFalse(BeklemeMantik.beklemeDoldu(0, BeklemeMantik.BEKLEME_MS - 1))
+        assertTrue(BeklemeMantik.beklemeDoldu(0, BeklemeMantik.BEKLEME_MS))
+        assertTrue(BeklemeMantik.beklemeDoldu(1000, 1000 + BeklemeMantik.BEKLEME_MS + 1))
+    }
+
+    @Test fun reklamIkinciGeriPenceresi() {
+        assertTrue(BeklemeMantik.ikinciGeriGecerli(0, 1))
+        assertTrue(BeklemeMantik.ikinciGeriGecerli(0, BeklemeMantik.REKLAM_GERI_MS - 1))
+        assertFalse(BeklemeMantik.ikinciGeriGecerli(0, BeklemeMantik.REKLAM_GERI_MS))
+        assertFalse(BeklemeMantik.ikinciGeriGecerli(0, BeklemeMantik.REKLAM_GERI_MS + 1))
+    }
+
     @Test fun siteTazelemeDurumVeYeniYukleme() {
         val t = SiteTazeleme()
         t.basla(0)

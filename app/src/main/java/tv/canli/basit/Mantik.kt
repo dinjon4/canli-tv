@@ -233,6 +233,17 @@ class SiteTazeleme(private val esikMs: Long = 15_000L, private val enFazla: Int 
     }
 }
 
+/** Beklemede tutulan bolum penceresi ve reklam sirasinda GERI penceresi kararlari. */
+object BeklemeMantik {
+    const val BEKLEME_MS = 15 * 60_000L
+    const val REKLAM_GERI_MS = 4_000L
+
+    fun beklemeDoldu(baslangic: Long, simdi: Long): Boolean = simdi - baslangic >= BEKLEME_MS
+
+    /** Ilk GERI'den sonraki 4 sn icinde ikinci GERI cikis yapar. */
+    fun ikinciGeriGecerli(ilk: Long, simdi: Long): Boolean = simdi - ilk < REKLAM_GERI_MS
+}
+
 /**
  * Dizi bolum oynatmasinin saf kararlari: kaldigi yerden devam, sarma siniri, sure yazisi,
  * kayitli konum sirasinin siniri.
