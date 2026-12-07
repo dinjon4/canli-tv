@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-06T22:46:16+00:00",
+ "guncelleme": "2026-12-07T20:55:10+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -31,10 +31,395 @@
    "logo": "SuperLig",
    "videolar": [
     {
+     "id": "nNI6V7pZblY",
+     "baslik": "Kasımpaşa - Göztepe",
+     "alt": "",
+     "tarih": "2026-12-07T19:28:44+00:00"
+    },
+    {
+     "id": "WXr3Tz3ki1o",
+     "baslik": "Galatasaray - Çaykur Rizespor",
+     "alt": "14. Hafta",
+     "tarih": "2026-12-07T18:00:22+00:00"
+    },
+    {
      "id": "C0N1om-V5pI",
      "baslik": "Trabzonspor - Çorum FK",
      "alt": "",
      "tarih": "2026-12-06T18:17:35+00:00"
+    }
+   ]
+  },
+  {
+   "ad": "Güller ve Günahlar",
+   "logo": "KanalD",
+   "tur": "dizi",
+   "videolar": [
+    {
+     "id": "kd-44",
+     "baslik": "44. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6b1442b9e528f5cae8b0082c"
+    },
+    {
+     "id": "kd-43",
+     "baslik": "43. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6b08157dfc482f725259eec8"
+    },
+    {
+     "id": "kd-42",
+     "baslik": "42. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6b01d426db6b70dfad8cccbc"
+    },
+    {
+     "id": "kd-41",
+     "baslik": "41. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6af8bc838e6adc761812dbd6"
+    },
+    {
+     "id": "kd-40",
+     "baslik": "40. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6aef4df0c25ae5c7a303f0fe"
+    },
+    {
+     "id": "kd-39",
+     "baslik": "39. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6adcf34edb6b70dfad8cb6f6"
+    },
+    {
+     "id": "kd-38",
+     "baslik": "38. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6ad382808e6adc761812c04f"
+    },
+    {
+     "id": "kd-37",
+     "baslik": "37. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6aca7f63c25ae5c7a303d988"
+    },
+    {
+     "id": "kd-36",
+     "baslik": "36. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6abf9ac98e6adc761812bacf"
+    },
+    {
+     "id": "kd-35",
+     "baslik": "35. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6ab805ab8e6adc761812acf6"
+    },
+    {
+     "id": "kd-34",
+     "baslik": "34. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6aaee29a8e6adc7618129797"
+    },
+    {
+     "id": "kd-33",
+     "baslik": "33. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6aa56be3db6b70dfad8c8414"
+    },
+    {
+     "id": "kd-32",
+     "baslik": "32. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6a2ba975573a03dd661cb3f0"
+    },
+    {
+     "id": "kd-31",
+     "baslik": "31. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6a2442936857e013a393c534"
+    },
+    {
+     "id": "kd-30",
+     "baslik": "30. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6a10015acb5b0ace1709a39d"
+    },
+    {
+     "id": "kd-29",
+     "baslik": "29. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6a0582f6796e53dc255c7c1f"
+    },
+    {
+     "id": "kd-28",
+     "baslik": "28. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/69ff4ec2796e53dc255c773b"
+    },
+    {
+     "id": "kd-27",
+     "baslik": "27. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/69f66a78592b2cb39c7f1348"
+    },
+    {
+     "id": "kd-26",
+     "baslik": "26. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/69eb32a22e1ebe9b5e9b8881"
+    },
+    {
+     "id": "kd-25",
+     "baslik": "25. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/69e0b8cf2e1ebe9b5e9b8253"
+    }
+   ]
+  },
+  {
+   "ad": "Yeraltı",
+   "logo": "NOW",
+   "tur": "dizi",
+   "videolar": [
+    {
+     "id": "now-25",
+     "baslik": "25. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/25"
+    },
+    {
+     "id": "now-24",
+     "baslik": "24. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/24"
+    },
+    {
+     "id": "now-23",
+     "baslik": "23. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/23"
+    },
+    {
+     "id": "now-22",
+     "baslik": "22. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/22"
+    },
+    {
+     "id": "now-21",
+     "baslik": "21. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/21"
+    },
+    {
+     "id": "now-20",
+     "baslik": "20. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/20"
+    },
+    {
+     "id": "now-19",
+     "baslik": "19. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/19"
+    },
+    {
+     "id": "now-18",
+     "baslik": "18. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/18"
+    },
+    {
+     "id": "now-17",
+     "baslik": "17. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/17"
+    },
+    {
+     "id": "now-16",
+     "baslik": "16. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/16"
+    },
+    {
+     "id": "now-15",
+     "baslik": "15. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/15"
+    },
+    {
+     "id": "now-14",
+     "baslik": "14. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/14"
+    },
+    {
+     "id": "now-13",
+     "baslik": "13. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/13"
+    },
+    {
+     "id": "now-12",
+     "baslik": "12. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/12"
+    },
+    {
+     "id": "now-11",
+     "baslik": "11. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/11"
+    },
+    {
+     "id": "now-10",
+     "baslik": "10. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/10"
+    },
+    {
+     "id": "now-9",
+     "baslik": "9. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/9"
+    },
+    {
+     "id": "now-8",
+     "baslik": "8. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/8"
+    },
+    {
+     "id": "now-7",
+     "baslik": "7. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/7"
+    },
+    {
+     "id": "now-6",
+     "baslik": "6. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/6"
+    }
+   ]
+  },
+  {
+   "ad": "Evlilik Güzeldir",
+   "logo": "TRT1",
+   "tur": "dizi",
+   "videolar": [
+    {
+     "id": "FexUS6mWCTU",
+     "baslik": "12. Bölüm",
+     "alt": "",
+     "tarih": "2026-11-30T20:47:55+00:00"
+    },
+    {
+     "id": "RGKPXVlHGe8",
+     "baslik": "11. Bölüm",
+     "alt": "",
+     "tarih": "2026-11-24T16:58:27+00:00"
+    },
+    {
+     "id": "eG-FDHwdA8E",
+     "baslik": "10. Bölüm",
+     "alt": "",
+     "tarih": "2026-11-16T20:49:45+00:00"
+    },
+    {
+     "id": "Thnl9pQLWdY",
+     "baslik": "9. Bölüm",
+     "alt": "",
+     "tarih": "2026-11-02T20:53:56+00:00"
+    },
+    {
+     "id": "Du6BmiIDXR8",
+     "baslik": "8. Bölüm",
+     "alt": "",
+     "tarih": "2026-10-26T20:57:37+00:00"
+    },
+    {
+     "id": "VO__TBnqe80",
+     "baslik": "7. Bölüm",
+     "alt": "",
+     "tarih": "2026-10-19T20:39:54+00:00"
+    },
+    {
+     "id": "YogbIlLr3FE",
+     "baslik": "6. Bölüm",
+     "alt": "",
+     "tarih": "2026-10-12T20:47:00+00:00"
+    },
+    {
+     "id": "wfupXInyVz0",
+     "baslik": "5. Bölüm",
+     "alt": "",
+     "tarih": "2026-10-05T20:38:16+00:00"
+    },
+    {
+     "id": "ouqv3P1A_sM",
+     "baslik": "4. Bölüm",
+     "alt": "",
+     "tarih": "2026-09-28T20:44:13+00:00"
+    },
+    {
+     "id": "1hpKylNCDyk",
+     "baslik": "3. Bölüm",
+     "alt": "",
+     "tarih": "2026-09-21T21:07:23+00:00"
+    },
+    {
+     "id": "viMWJEvO_qc",
+     "baslik": "2. Bölüm",
+     "alt": "",
+     "tarih": "2026-09-14T20:24:45+00:00"
+    },
+    {
+     "id": "ZveU-2_-Ilc",
+     "baslik": "1. Bölüm",
+     "alt": "",
+     "tarih": "2026-09-07T20:06:57+00:00"
     }
    ]
   }

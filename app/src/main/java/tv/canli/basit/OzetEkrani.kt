@@ -16,6 +16,7 @@ class OzetEkrani(act: Activity, private val logolar: LogoOnbellegi) {
     private val ad: TextView = act.findViewById(R.id.ozetAd)
     private val ipucu: TextView = act.findViewById(R.id.ozetIpucu)
     private val d = act.resources.displayMetrics.density
+    private val diziPrefs = act.getSharedPreferences("dizi", Activity.MODE_PRIVATE)
 
     private class Satir(val kok: LinearLayout, val baslik: TextView, val alt: TextView)
 
@@ -68,9 +69,10 @@ class OzetEkrani(act: Activity, private val logolar: LogoOnbellegi) {
         ciz()
     }
 
-    fun gizle() {
+    /** tut: bolum oynarken secili satir ve lig korunur (donuste ayni satir). */
+    fun gizle(tut: Boolean = false) {
         kok.visibility = View.GONE
-        lig = null
+        if (!tut) lig = null
     }
 
     fun seciliVideo(): OzetVideo? = lig?.videolar?.getOrNull(gezgin.secili)
@@ -85,11 +87,22 @@ class OzetEkrani(act: Activity, private val logolar: LogoOnbellegi) {
             } else {
                 s.kok.visibility = View.VISIBLE
                 s.baslik.text = v.baslik
-                s.alt.text = altYazi(v)
+                val kalan = if (l.dizi) diziPrefs.getInt("v_" + v.id, 0) else 0
+                s.alt.text = if (kalan > BolumMantik.EN_AZ_KONUM) {
+                    "kaldığınız yer " + BolumMantik.sureYazi(kalan)
+                } else {
+                    altYazi(v)
+                }
                 val secili = gezgin.secimde && ilk + r == gezgin.secili
                 s.kok.setBackgroundColor(if (secili) 0xFF1565C0.toInt() else Color.TRANSPARENT)
             }
         }
-        ipucu.text = if (gezgin.secimde) "İzlemek için OK · Geri dönmek için GERİ" else "Maç seçmek için OK tuşuna basın"
+        ipucu.text = if (gezgin.secimde) {
+            "İzlemek için OK · Geri dönmek için GERİ"
+        } else if (lig?.dizi == true) {
+            "Bölüm seçmek için OK tuşuna basın"
+        } else {
+            "Maç seçmek için OK tuşuna basın"
+        }
     }
 }

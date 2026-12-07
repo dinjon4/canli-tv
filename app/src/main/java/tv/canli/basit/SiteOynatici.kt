@@ -78,6 +78,23 @@ class SiteOynatici(
         w.evaluateJavascript(betik, null)
     }
 
+    /**
+     * Sayfadaki oynaticiya komut. [ad] yalniz sabitlerden gelir; [deger] sayi.
+     * Liste verisinden JavaScript kurulmaz.
+     */
+    fun komut(ad: String, deger: Double? = null) {
+        if (ad !in KOMUTLAR) return
+        val w = wv ?: return
+        if (!SiteIzni.ayniSite(adres, w.url)) return
+        if (deger != null && !deger.isFinite()) return
+        val js = if (deger == null) {
+            "window.__ctv&&window.__ctv.komut('" + ad + "')"
+        } else {
+            "window.__ctv&&window.__ctv.komut('" + ad + "'," + deger + ")"
+        }
+        w.evaluateJavascript(js, null)
+    }
+
     /** stopLoading, about:blank, ebeveynden cikar, destroy. Birden fazla cagrilabilir. */
     fun kapat() {
         val w = wv ?: return
@@ -230,6 +247,7 @@ class SiteOynatici(
     companion object {
         const val TAG = "CanliSite"
         private const val BETIK = "site_oynatici.js"
+        private val KOMUTLAR = setOf("duraklat", "oynat", "sar")
         private const val UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
 

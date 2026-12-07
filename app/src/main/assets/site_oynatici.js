@@ -1,19 +1,31 @@
-/* Canli TV: yayincinin kendi canli yayin sayfasini, kendi oynaticisiyla tam ekran gosterir.
+/* Canli TV: yayincinin kendi canli yayin / bolum sayfasini, kendi oynaticisiyla tam ekran gosterir.
  * Yalniz sayfadaki oynaticiyi kullanir: yayin adresi cikarilmaz, reklamlar oynaticinin icinde aynen oynar.
  * Birden cok kez enjekte edilebilir (idempotent): ikinci kez yalniz bir tur calistirir.
- * Uygulama durumu evaluateJavascript("window.__ctv.durum()") ile okur. */
+ * Uygulama durumu evaluateJavascript("window.__ctv.durum()") ile okur, komutlari "window.__ctv.komut()" ile verir. */
 (function () {
   'use strict';
   var W = window, D = document;
   if (W.__ctv) { W.__ctv.tur(); return; }
 
-  var IZINLI = ['www.atv.com.tr', 'atv.com.tr', 'www.nowtv.com.tr', 'nowtv.com.tr'];
+  var IZINLI = ['www.atv.com.tr', 'atv.com.tr', 'www.nowtv.com.tr', 'nowtv.com.tr',
+                'www.kanald.com.tr', 'kanald.com.tr'];
   if (IZINLI.indexOf(location.hostname) < 0) return;
 
   // Site basina secici tablosu.
   var SITELER = [
     {
+      host: /(^|\.)kanald\.com\.tr$/,
+      tip: 'dailymotion',
+      kutu: ['.dailymotion-player-root'],                // gomulu Dailymotion oynaticisi
+      video: '',
+      reklam: '',
+      oynat: [],
+      hata: '',
+      gizle: ''
+    },
+    {
       host: /(^|\.)atv\.com\.tr$/,
+      tip: 'video',
       kutu: ['.rmp-container'],                          // RadiantMediaPlayer
       video: 'video.rmp-video',
       reklam: '.rmp-ad-container',                       // IMA reklam alani (kutunun icinde)
@@ -23,7 +35,8 @@
     },
     {
       host: /(^|\.)nowtv\.com\.tr$/,
-      kutu: ['#adm-player-live', '.video-js'],           // video.js + IMA
+      tip: 'video',
+      kutu: ['#adm-player-live', '.video-js'],           // video.js + IMA (canli ve bolum)
       video: 'video.vjs-tech',
       reklam: '.ima-ad-container',
       oynat: ['.vjs-big-play-button'],
@@ -36,6 +49,13 @@
   if (!S) return;
 
   var kutu = null, rza = false, tik = false, sonDene = 0, denemeSay = 0, yerlesim = 0;
+  var durduruldu = false;   // kullanici duraklatti: tur() kendiliginden oynatmasin
+  // Bolum sayfasi: icerik bitince kilitlen; oynat/sar gelene dek yeniden baslatma.
+  var bolumSayfasi = S.tip === 'dailymotion' || /\/bolum\//.test(location.pathname);
+  var bittiKilit = false;
+
+  // Dailymotion: getPlayer() Promise doner; durumu saniyede bir onbellege aliriz.
+  var dm = null, dmDurum = null, dmSonDene = 0, dmHata = '';
 
   function ilk(sels) {
     for (var j = 0; j < sels.length; j++) { var e = D.querySelector(sels[j]); if (e) return e; }
@@ -49,6 +69,55 @@
   }
 
   function norm(s) { return (s || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('tr'); }
+
+  function sayi(x) {
+    return (typeof x === 'number' && isFinite(x) && x > 0) ? x : 0;
+  }
+
+  function dmBitti(st) {
+    if (!st || st.adIsPlaying) return false;
+    var sure = sayi(st.videoDuration), konum = sayi(st.videoTime);
+    return !!st.playerIsReplayScreen ||
+      (sure > 1 && konum >= sure - 0.5 && !st.playerIsPlaying && !st.playerIsBuffering);
+  }
+
+  function dmAl() {
+    if (dm) return dm;
+    if (Date.now() - dmSonDene < 2000) return null;
+    dmSonDene = Date.now();
+    try {
+      if (!W.dailymotion || typeof W.dailymotion.getPlayer !== 'function') return null;
+      var pr = W.dailymotion.getPlayer();
+      if (pr && pr.then) {
+        pr.then(function (p) {
+          if (!p) return;
+          dm = p;
+          try { if (p.setMute) p.setMute(false); } catch (e) {}
+          dmTazele();
+        }).catch(function () {});
+      } else if (pr) {
+        dm = pr;
+      }
+    } catch (e) {
+      dmHata = 'dm: ' + e;
+    }
+    return dm;
+  }
+
+  function dmTazele() {
+    var p = dm || dmAl();
+    if (!p || typeof p.getState !== 'function') return;
+    try {
+      var pr = p.getState();
+      if (pr && pr.then) {
+        pr.then(function (s) { if (s && typeof s === 'object') dmDurum = s; }).catch(function () {});
+      } else if (pr && typeof pr === 'object') {
+        dmDurum = pr;
+      }
+    } catch (e) {
+      dmHata = 'dm: ' + e;
+    }
+  }
 
   // (a) Cerez: yalniz "Tumunu Reddet"; "Kabul" asla tiklanmaz.
   function cerezReddet() {
@@ -90,6 +159,10 @@
         'padding:0!important;z-index:2147483647!important;background:#000!important;transform:none!important;' +
         'display:block!important;visibility:visible!important;opacity:1!important;}' +
         '[data-ctv-k] video{object-fit:contain!important;}' +
+        (S.tip === 'dailymotion'
+          ? '[data-ctv-k] iframe,[data-ctv-k] .dailymotion-player-wrapper{width:100%!important;height:100%!important;' +
+            'max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;}'
+          : '') +
         (S.gizle ? 'html[data-ctv] [data-ctv-k] ' + S.gizle.split(',').join(',html[data-ctv] [data-ctv-k] ') + '{display:none!important;}' : '');
       (D.head || D.documentElement).appendChild(st);
     }
@@ -104,7 +177,7 @@
     setTimeout(function () { try { W.dispatchEvent(new Event('resize')); } catch (e) {} }, 600);
   }
 
-  function video() { return kutu ? kutu.querySelector(S.video) : null; }
+  function video() { return kutu && S.video ? kutu.querySelector(S.video) : null; }
 
   function vjs() {
     try {
@@ -127,18 +200,36 @@
   }
 
   function reklamAktif() {
-    var a = kutu ? kutu.querySelector(S.reklam) : null;
+    if (!kutu || !S.reklam) return false;
+    var a = kutu.querySelector(S.reklam);
     return !!a && gorunur(a) && a.getBoundingClientRect().width > 10;
   }
 
-  // (b) Sesli oynat: once sitenin kendi oynat dugmesi, olmazsa oynaticinin kendi play()'i.
+  function reklamVarMi() {
+    if (S.tip === 'dailymotion') return !!(dmDurum && dmDurum.adIsPlaying);
+    return reklamAktif() || !!reklamVideosu(video());
+  }
+
+  // (b) Sesli oynat: Dailymotion'da oynaticinin play()'i, digerlerinde site dugmesi / video.js.
   function basla() {
+    if (bittiKilit || durduruldu) return;
     sonDene = Date.now();
     denemeSay++;
+    if (S.tip === 'dailymotion') {
+      var p = dmAl();
+      if (!p || typeof p.play !== 'function') return;
+      try {
+        if (p.setMute) p.setMute(false);
+        var pr = p.play();
+        if (pr && pr.catch) pr.catch(function () {});
+        tik = true;
+      } catch (e) {}
+      return;
+    }
     var v = video();
     if (v) { v.muted = false; v.volume = 1; }
-    var p = vjs();
-    if (p) { try { p.muted(false); p.volume(1); } catch (e) {} }
+    var vp = vjs();
+    if (vp) { try { vp.muted(false); vp.volume(1); } catch (e) {} }
     if (denemeSay <= 2 || denemeSay % 3 !== 0) {
       for (var j = 0; j < S.oynat.length; j++) {
         var b = kutu ? kutu.querySelector(S.oynat[j]) : null;
@@ -146,14 +237,15 @@
       }
     }
     try {
-      var pr = p ? p.play() : (v ? v.play() : null);
-      if (pr && pr.catch) pr.catch(function () {});
+      var p2 = vp ? vp.play() : (v ? v.play() : null);
+      if (p2 && p2.catch) p2.catch(function () {});
       tik = true;
     } catch (e) {}
   }
 
   // video.js reklam yukluyor / tampon dolduruyor: tekrar tiklamak reklam istegini bastan baslatabilir.
   function yukleniyor() {
+    if (S.tip === 'dailymotion') return !!(dmDurum && dmDurum.playerIsBuffering);
     if (!kutu) return false;
     var m = kutu.classList.contains('video-js') ? kutu : kutu.querySelector('.video-js');
     if (!m) return false;
@@ -165,33 +257,127 @@
     try {
       cerezReddet();
       yerlestir();
+      if (S.tip === 'dailymotion') {
+        dmTazele();
+        var ds = dmDurum;
+        var dOyn = !!(ds && ds.playerIsPlaying);
+        var dRek = !!(ds && ds.adIsPlaying);
+        if (bolumSayfasi && !bittiKilit && !dRek && dmBitti(ds)) bittiKilit = true;
+        if (!bittiKilit && !durduruldu && !dOyn && !dRek && Date.now() - sonDene > (yukleniyor() ? 20000 : 2500)) basla();
+        return;
+      }
       if (!kutu) return;
       var v = video();
       if (v && v.muted && !v.paused) { v.muted = false; v.volume = 1; }
       var oynuyor = !!v && !v.paused && !v.ended && v.readyState >= 3;
       var rv = reklamVideosu(v);
-      if (!oynuyor && !rv && !reklamAktif() && Date.now() - sonDene > (yukleniyor() ? 20000 : 2500)) basla();
+      if (bolumSayfasi && !bittiKilit && !rv && !reklamAktif() && v && v.ended) bittiKilit = true;
+      if (!bittiKilit && !durduruldu && !oynuyor && !rv && !reklamAktif() && Date.now() - sonDene > (yukleniyor() ? 20000 : 2500)) basla();
     } catch (e) {}
   }
 
   function durum() {
-    var d = { v: 1, oyn: false, rek: false, t: 0, tam: false, hata: '', rza: rza, tik: tik };
+    var d = {
+      v: 1, oyn: false, rek: false, t: 0, tam: false, hata: '', rza: rza, tik: tik,
+      sure: 0, konum: 0, bitti: false
+    };
     try {
-      var v = video(), rv = reklamVideosu(v);
-      d.rek = !!rv || reklamAktif();
-      d.oyn = (!!v && !v.paused && !v.ended && v.readyState >= 3) || !!rv;
-      d.t = (v ? v.currentTime : 0) + (rv ? rv.currentTime : 0);
+      if (S.tip === 'dailymotion') {
+        var st = dmDurum;
+        if (st) {
+          d.rek = !!st.adIsPlaying;
+          d.oyn = !!(st.playerIsPlaying || st.adIsPlaying);
+          d.konum = sayi(st.videoTime);
+          d.sure = sayi(st.videoDuration);
+          d.t = d.konum + (d.rek ? sayi(st.adTime) : 0);
+          d.bitti = !d.rek && (!!st.playerIsReplayScreen ||
+            (d.sure > 1 && d.konum >= d.sure - 0.5 && !st.playerIsPlaying && !st.playerIsBuffering));
+          if (st.playerError) d.hata = String(st.playerError).slice(0, 80);
+          else d.hata = dmHata;
+        } else {
+          d.hata = dmHata;
+        }
+      } else {
+        var v = video(), rv = reklamVideosu(v);
+        d.rek = !!rv || reklamAktif();
+        d.oyn = (!!v && !v.paused && !v.ended && v.readyState >= 3) || !!rv;
+        d.t = (v ? v.currentTime : 0) + (rv ? rv.currentTime : 0);
+        d.konum = v ? sayi(v.currentTime) : 0;
+        d.sure = v ? sayi(v.duration) : 0;
+        d.bitti = !!v && !!v.ended && !d.rek;
+      }
       if (kutu) {
         var r = kutu.getBoundingClientRect();
         d.tam = r.width >= W.innerWidth - 2 && r.height >= W.innerHeight - 2 && gorunur(kutu);
       }
-      var h = S.hata ? D.querySelector(S.hata) : null;
-      d.hata = h && gorunur(h) ? norm(h.textContent).slice(0, 80) : (v && v.error ? 'MEDIA_ERR_' + v.error.code : '');
+      if (S.tip !== 'dailymotion') {
+        var vv = video();
+        var h = S.hata ? D.querySelector(S.hata) : null;
+        d.hata = h && gorunur(h) ? norm(h.textContent).slice(0, 80) : (vv && vv.error ? 'MEDIA_ERR_' + vv.error.code : d.hata);
+      }
+      if (bolumSayfasi) {
+        if (bittiKilit) d.bitti = true;
+        else if (d.bitti) bittiKilit = true;   // durum() gorduyse tur() de kilitlenir
+      }
     } catch (e) { d.hata = 'js: ' + e; }
     return d;
   }
 
-  W.__ctv = { tur: tur, durum: durum };
+  // Uygulamadan gelen komutlar: duraklat / oynat / sar (mutlak saniye).
+  function oynatici() {
+    if (S.tip === 'dailymotion') return dm || dmAl();
+    return vjs();
+  }
+
+  function komut(ad, deger) {
+    try {
+      if (ad === 'duraklat') {
+        if (reklamVarMi()) return;          // reklam asla duraklatilmaz
+        durduruldu = true;
+        var p = oynatici();
+        if (p && typeof p.pause === 'function') {
+          p.pause();
+        } else {
+          var v = video();
+          if (v && typeof v.pause === 'function') v.pause();
+        }
+      } else if (ad === 'oynat') {
+        bittiKilit = false;
+        durduruldu = false;
+        var p2 = oynatici();
+        if (p2 && typeof p2.play === 'function') {
+          try { if (p2.setMute) p2.setMute(false); } catch (e) {}
+          var pr = p2.play();
+          if (pr && pr.catch) pr.catch(function () {});
+        } else {
+          var v2 = video();
+          if (v2) {
+            v2.muted = false;
+            v2.volume = 1;
+            var pr2 = v2.play();
+            if (pr2 && pr2.catch) pr2.catch(function () {});
+          }
+        }
+        tik = true;
+      } else if (ad === 'sar') {
+        if (reklamVarMi()) return;          // reklamda sarma yok
+        var sn = Number(deger);
+        if (!isFinite(sn) || sn < 0) return;
+        bittiKilit = false;
+        var p3 = oynatici();
+        if (p3 && typeof p3.seek === 'function') {
+          p3.seek(sn);
+        } else if (p3 && typeof p3.currentTime === 'function') {
+          p3.currentTime(sn);
+        } else {
+          var v3 = video();
+          if (v3) v3.currentTime = sn;
+        }
+      }
+    } catch (e) {}
+  }
+
+  W.__ctv = { tur: tur, durum: durum, komut: komut };
   setInterval(tur, 1000);
   try {
     new MutationObserver(function () {

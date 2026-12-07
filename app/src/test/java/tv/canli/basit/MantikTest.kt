@@ -148,6 +148,7 @@ class MantikTest {
     @Test fun siteAlani() {
         assertEquals("https://www.atv.com.tr/canli-yayin", siteListe("https://www.atv.com.tr/canli-yayin").kanallar[0].site)
         assertEquals("https://nowtv.com.tr/canli-yayin", siteListe("https://nowtv.com.tr/canli-yayin").kanallar[0].site)
+        assertEquals("https://www.kanald.com.tr/embed/x", siteListe("https://www.kanald.com.tr/embed/x").kanallar[0].site)
         assertNull(siteListe(null).kanallar[0].site)
         assertNull(siteListe("").kanallar[0].site)
         assertNull(siteListe("http://www.atv.com.tr/canli-yayin").kanallar[0].site)       // https degil
@@ -165,7 +166,9 @@ class MantikTest {
         val s = "https://www.nowtv.com.tr/canli-yayin"
         assertTrue(SiteIzni.ayniSite(s, "https://www.nowtv.com.tr/dizi/x?a=1"))
         assertTrue(SiteIzni.ayniSite(s, "https://nowtv.com.tr/"))
+        assertTrue(SiteIzni.ayniSite("https://www.kanald.com.tr/embed/x", "https://kanald.com.tr/embed/y"))
         assertFalse(SiteIzni.ayniSite(s, "https://www.atv.com.tr/canli-yayin"))  // baska izinli site de engel
+        assertFalse(SiteIzni.ayniSite("https://www.kanald.com.tr/embed/x", "https://www.nowtv.com.tr/x"))
         assertFalse(SiteIzni.ayniSite(s, "https://accounts.google.com/"))
         assertFalse(SiteIzni.ayniSite(s, "about:blank"))
         assertFalse(SiteIzni.ayniSite(s, null))

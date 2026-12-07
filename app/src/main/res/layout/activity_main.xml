@@ -52,6 +52,16 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/siteKapakBolum"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:singleLine="true"
+            android:textColor="#B0BEC5"
+            android:textSize="28sp"
+            android:visibility="gone" />
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"

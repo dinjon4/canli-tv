@@ -56,6 +56,7 @@ class MainActivity : Activity() {
     private lateinit var siteKapak: View
     private lateinit var siteKapakLogo: ImageView
     private lateinit var siteKapakAd: TextView
+    private lateinit var siteKapakBolum: TextView
     private lateinit var bant: View
     private lateinit var bantNo: TextView
     private lateinit var bantLogo: ImageView
@@ -85,6 +86,24 @@ class MainActivity : Activity() {
     private var siteCerezYazildi = false
     private var siteTikYazildi = false
 
+    // Dizi bolumu: ozet ekranindaki bir video "site" ile acilinca bolum modu.
+    private var bolumAcik = false
+    private var bolumLig: OzetLig? = null
+    private var bolumVideo: OzetVideo? = null
+    private var bolumDuraklat = false
+    private var bolumSonDurum: SiteDurumu? = null
+    private var bolumBekleyenDevam = 0       // acilista uygulanacak kayitli konum (sn)
+    private var bolumDevamUygulandi = false
+    private var bolumHedef = -1.0            // devam sarmanin hedefi (yansiyana dek kaydetme)
+    private var bolumDevamDeneme = 0         // devam sarmasi kac kez yeniden gonderildi (en cok 3)
+    private var bolumSonDevam = 0L
+    private var bolumSarHedef = -1.0         // tus tekrarinda ust uste sarma icin
+    private var bolumSarBekliyor = false     // gecikmeli tek sar komutu bekliyor
+    private var bolumSonAdim = 0L
+    private var bolumSonSar = 0L
+    private var bolumSonKayit = 0L
+    private val bolumSarGorevi = Runnable { bolumSarGonder() }
+
     private val saglik = Saglik()
     private val unut = Unutulma()
     private var durumMesaji: String? = null  // hata / internet yok yazisi
@@ -102,6 +121,7 @@ class MainActivity : Activity() {
     private var ozetAcik = false            // ozet ekrani gorunuyor: yayin yok, ekran uyuyabilir
     private var ozetSecimIstegi = false     // panelden OK ile secildi: dogrudan secim durumu
     private var youtubeDonus = false        // YouTube'a gidildi; geri donunce ayni ozet ekrani
+    private var bolumDonus = false          // bolumden ana ekrana gidildi; donunce ayni dizi listesi
     private val ozetYenileniyor = AtomicBoolean(false)
     private var sonOzetDenemesi = -SAAT
 
@@ -118,6 +138,7 @@ class MainActivity : Activity() {
         siteKapak = findViewById(R.id.siteKapak)
         siteKapakLogo = findViewById(R.id.siteKapakLogo)
         siteKapakAd = findViewById(R.id.siteKapakAd)
+        siteKapakBolum = findViewById(R.id.siteKapakBolum)
         bant = findViewById(R.id.bant)
         bantNo = findViewById(R.id.bantNo)
         bantLogo = findViewById(R.id.bantLogo)
@@ -142,8 +163,10 @@ class MainActivity : Activity() {
         super.onStart()
         ekranda = true
         // Ozet ekranindayken YouTube'a gitmeden (ana ekran/simge/uyku) donuldu: son TV kanali.
-        if (ozetAcik && !youtubeDonus) idx = SonKanal.indeks(liste, sonNo())
+        // Bolumden donulduyse ayni dizi listesi ve secili satir korunur.
+        if (ozetAcik && !youtubeDonus && !bolumDonus) idx = SonKanal.indeks(liste, sonNo())
         youtubeDonus = false
+        bolumDonus = false
         calistir()
     }
 
@@ -152,6 +175,7 @@ class MainActivity : Activity() {
         setIntent(intent)
         if (intent.action != Intent.ACTION_MAIN) return
         youtubeDonus = false  // simgeyle acildi (onStart'tan once ya da sonra gelebilir)
+        bolumDonus = false    // simgeyle acildi: TV kanalina donulur
         if (ekranda && ozetAcik) {
             idx = SonKanal.indeks(liste, sonNo())
             oynatBaslat()
@@ -175,6 +199,13 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         ekranda = false
+        if (bolumAcik) {
+            bolumKonumKaydet(zorla = true)
+            bolumTemizle()
+            kusak++
+            ozetAcik = true          // donuste liste (ayni satir korunur)
+            bolumDonus = true
+        }
         h.removeCallbacksAndMessages(null)
         kusak++
         zamanAsimi = null
@@ -229,6 +260,10 @@ class MainActivity : Activity() {
 
     /** Hicbir zamanlayici/deneme/indirme kalmaz; yalniz bir tus bekler. */
     private fun durdur() {
+        if (bolumAcik) {
+            bolumKonumKaydet(zorla = true)
+            bolumListeyeDon()
+        }
         h.removeCallbacksAndMessages(null)
         kusak++
         zamanAsimi = null
@@ -326,6 +361,7 @@ class MainActivity : Activity() {
 
     private fun oynatBaslat() {
         val kanal = liste.kanallar.getOrNull(idx) ?: return
+        if (bolumAcik) bolumTemizle()
         kusak++
         siteKapat()
         saglik.sifirla()
@@ -422,6 +458,18 @@ class MainActivity : Activity() {
     }
 
     private fun internetYok() {
+        if (bolumAcik) {   // bolumde canli yayin gibi yeniden deneme yok: listeye don
+            bolumKonumKaydet(zorla = true)
+            bolumListeyeDon()
+            internetVar = false
+            internetBekliyor = false
+            iptalZamanAsimi()
+            kusak++
+            durumMesaji = "İnternet bağlantısı yok"
+            mesajCiz()
+            h.postDelayed({ if (ozetAcik && durumMesaji == "İnternet bağlantısı yok") mesajGizle() }, 4000)
+            return
+        }
         internetVar = false
         internetBekliyor = true
         iptalZamanAsimi()
@@ -447,6 +495,15 @@ class MainActivity : Activity() {
 
     /** Siteyi acar; ExoPlayer birakilir (kodek tutmasin), kapak sayfa oynayana dek gorunur. */
     private fun siteBaslat(k: Int, kanal: Kanal, url: String) {
+        siteAc(k, kanal.ad, kanal.logo, url, null)
+    }
+
+    /** Bolum: ayni site oynaticisi, kapakta dizi adi + bolum basligi. */
+    private fun bolumBaslat(k: Int, lig: OzetLig, v: OzetVideo) {
+        siteAc(k, lig.ad, lig.logo, v.site ?: return, v)
+    }
+
+    private fun siteAc(k: Int, ad: String, logo: String?, url: String, bolum: OzetVideo?) {
         siteKapat()
         iptalZamanAsimi()
         oynaticiView.player = null
@@ -473,8 +530,10 @@ class MainActivity : Activity() {
         siteCerezYazildi = false
         siteTikYazildi = false
         siteSonCevap = an()
-        siteKapakAd.text = kanal.ad
-        val b = logolar.al(kanal.logo)
+        siteKapakAd.text = ad
+        siteKapakBolum.text = bolum?.baslik.orEmpty()
+        siteKapakBolum.visibility = if (bolum == null) View.GONE else View.VISIBLE
+        val b = logolar.al(logo)
         siteKapakLogo.setImageBitmap(b)
         siteKapakLogo.visibility = if (b != null) View.VISIBLE else View.GONE
         siteKap.visibility = View.VISIBLE
@@ -494,6 +553,10 @@ class MainActivity : Activity() {
 
     /** Site oynamadi / coktu: ExoPlayer linklerine gec. Hepsi de olmazsa Saglik beklemesi, sonra yine site. */
     private fun siteYedege(k: Int) {
+        if (bolumAcik) {   // bolumde ExoPlayer yedegi yok: listeye don
+            bolumHata(k)
+            return
+        }
         SiteOynatici.gunluk("yedege geciliyor (ExoPlayer)")
         siteKapat()
         saglik.kesildi(an())
@@ -521,7 +584,7 @@ class MainActivity : Activity() {
                     siteDurumu(k, o, d)
                 }
             }
-        }, if (siteKapak.visibility == View.VISIBLE) 1500L else 5000L)
+        }, if (bolumAcik || siteKapak.visibility == View.VISIBLE) 1500L else 5000L)
     }
 
     private fun siteDurumu(k: Int, o: SiteOynatici, d: SiteDurumu?) {
@@ -551,11 +614,21 @@ class MainActivity : Activity() {
             if (d.oynuyor && d.tam) {  // kapak ancak oynatici tam ekranda gercekten oynarken kalkar
                 siteKapak.visibility = View.GONE
                 saglik.yayinGeldi(simdi)
-                flagAc()
+                if (!(bolumAcik && bolumDuraklat)) flagAc()
                 if (!internetBekliyor) mesajGizle()
             }
+            if (bolumAcik) {
+                bolumDurumGuncelle(d)
+                if (!bolumAcik) return   // bolum bitti: listeye donuldu
+            }
         }
-        when (siteSaglik.olcum(simdi, d?.oynuyor == true, d?.t ?: 0.0)) {
+        val karar = if (bolumAcik && bolumDuraklat) {
+            siteSaglik.mola(simdi)   // kullanici duraklatti: saglik zaman asimi saymaz
+            SiteSagligi.Karar.BEKLE
+        } else {
+            siteSaglik.olcum(simdi, d?.oynuyor == true, d?.t ?: 0.0)
+        }
+        when (karar) {
             SiteSagligi.Karar.BEKLE -> {}
             SiteSagligi.Karar.YENIDEN_YUKLE -> {
                 SiteOynatici.gunluk("zaman asimi, yeniden yukleniyor; son durum: $siteSonDurum")
@@ -564,6 +637,20 @@ class MainActivity : Activity() {
                 siteOynadi = false
                 siteCerezYazildi = false
                 siteTikYazildi = false
+                if (bolumAcik) {
+                    // Konum kaydet (d null/0 olsa bile kayitli deger korunur), sonra ondan devam et.
+                    bolumKonumKaydet(zorla = true)
+                    val id = bolumVideo?.id
+                    val kayit = if (id == null) 0 else diziPrefs().getInt(KONUM + id, 0)
+                    bolumBekleyenDevam = if (kayit > BolumMantik.EN_AZ_KONUM) kayit else 0
+                    bolumDevamUygulandi = false
+                    bolumHedef = -1.0
+                    bolumDevamDeneme = 0
+                    bolumSarHedef = -1.0
+                    bolumSarBekliyor = false
+                    h.removeCallbacks(bolumSarGorevi)
+                    bolumSonDurum = null
+                }
                 o.yenidenYukle()
             }
             SiteSagligi.Karar.YEDEGE_GEC -> {
@@ -722,6 +809,286 @@ class MainActivity : Activity() {
         ozetEkrani.ciz()
     }
 
+    /** Secilen video: sitesi varsa bolum modu (site oynatici), yoksa YouTube. */
+    private fun videoAc() {
+        val v = ozetEkrani.seciliVideo() ?: return
+        if (v.site != null) bolumAc(v) else youtubeAc()
+    }
+
+    // ---------------------------------------------------------------- dizi bolumu
+
+    private fun diziPrefs() = getSharedPreferences("dizi", MODE_PRIVATE)
+
+    private fun bolumAc(v: OzetVideo) {
+        val lig = ozetEkrani.lig ?: return
+        if (!internetVar) {
+            durumMesaji = "İnternet bağlantısı yok"
+            mesajCiz()
+            h.postDelayed({ if (ozetAcik && durumMesaji == "İnternet bağlantısı yok") mesajGizle() }, 4000)
+            return
+        }
+        bolumAcik = true
+        bolumLig = lig
+        bolumVideo = v
+        bolumDuraklat = false
+        bolumSonDurum = null
+        bolumHedef = -1.0
+        bolumDevamDeneme = 0
+        bolumSonDevam = 0L
+        bolumSarHedef = -1.0
+        bolumSarBekliyor = false
+        bolumSonAdim = 0L
+        bolumDevamUygulandi = false
+        bolumBekleyenDevam = diziPrefs().getInt(KONUM + v.id, 0)
+        if (bolumBekleyenDevam <= BolumMantik.EN_AZ_KONUM) bolumBekleyenDevam = 0
+        bolumSonKayit = an()
+        internetBekliyor = false
+        ozetAcik = false
+        ozetSecimIstegi = false
+        youtubeDonus = false
+        ozetEkrani.gizle(tut = true)   // liste gorunmez, secili satir korunur
+        mesajGizle()
+        iptalZamanAsimi()
+        bant.visibility = View.GONE
+        h.removeCallbacks(bantGizle)
+        h.removeCallbacks(bolumSarGorevi)
+        flagAc()
+        val k = ++kusak
+        bolumBaslat(k, lig, v)
+        SiteOynatici.gunluk("bolum aciliyor " + v.id)
+    }
+
+    /** Bolum modunu kapatir; site/WebView ve gecikmis isler kalir. */
+    private fun bolumTemizle() {
+        siteKapat()
+        h.removeCallbacks(bantGizle)
+        h.removeCallbacks(bolumSarGorevi)
+        bant.visibility = View.GONE
+        bolumAcik = false
+        bolumDuraklat = false
+        bolumSonDurum = null
+        bolumVideo = null
+        bolumLig = null
+        bolumBekleyenDevam = 0
+        bolumDevamUygulandi = false
+        bolumHedef = -1.0
+        bolumDevamDeneme = 0
+        bolumSarHedef = -1.0
+        bolumSarBekliyor = false
+        bolumSonAdim = 0L
+    }
+
+    /** Listeye ayni satir secili olarak doner. */
+    private fun bolumListeyeDon() {
+        val lig = bolumLig
+        bolumTemizle()
+        kusak++
+        flagKaldir()
+        if (lig == null) return
+        ozetAcik = true
+        val guncel = ozetVeri?.gorunen()?.firstOrNull { it.ad == lig.ad } ?: lig
+        ozetEkrani.goster(guncel, koru = true, secimde = true)
+        if (!ozetEkrani.gezgin.secimde) {
+            ozetEkrani.gezgin.secimde = true
+            ozetEkrani.ciz()
+        }
+        mesajGizle()
+    }
+
+    /** SiteSagligi vazgecti / isleme sureci oldu / WebView kurulamadi: bu bolumde yedek yok. */
+    private fun bolumHata(k: Int) {
+        if (k != kusak || !bolumAcik) return
+        SiteOynatici.gunluk("bolum acilamadi")
+        bolumKonumKaydet(zorla = true)
+        bolumListeyeDon()
+        durumMesaji = "Bu bölüm şu an açılmıyor."
+        mesajCiz()
+        h.postDelayed({ if (ozetAcik && durumMesaji == "Bu bölüm şu an açılmıyor.") mesajGizle() }, 4000)
+    }
+
+    private fun bolumBitis() {
+        val v = bolumVideo ?: return
+        bolumKonumSil(v.id)
+        bolumListeyeDon()
+        mesajGizle()
+    }
+
+    private fun bolumTusu(kod: Int, e: KeyEvent) {
+        when (kod) {
+            KeyEvent.KEYCODE_BACK -> if (e.repeatCount == 0) {
+                bolumKonumKaydet(zorla = true)
+                bolumListeyeDon()
+            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (e.repeatCount == 0) {
+                if (bolumDuraklat) {
+                    bolumDevamEt()   // devam her zaman serbest
+                } else if (bolumHazir() && bolumSonDurum?.reklam != true) {
+                    bolumDuraklatYap()
+                }
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND ->
+                if (bolumHazir() && bolumSonDurum?.reklam != true) bolumSarAdim(-1, e.repeatCount > 0)
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ->
+                if (bolumHazir() && bolumSonDurum?.reklam != true) bolumSarAdim(1, e.repeatCount > 0)
+            else -> {}   // yukari/asagi, kanal, rakam: yok say
+        }
+    }
+
+    /** Kapak kalkmadan ve sure bilinmeden duraklatma/sarma yok (OK akista baslatsin). */
+    private fun bolumHazir(): Boolean =
+        siteKapak.visibility != View.VISIBLE && (bolumSonDurum?.sure ?: 0.0) > 0.0
+
+    private fun gorunenKonum(d: SiteDurumu): Double = when {
+        bolumSarHedef >= 0 -> bolumSarHedef
+        bolumHedef >= 0 -> bolumHedef
+        else -> d.konum
+    }
+
+    private fun bolumDuraklatYap() {
+        val d = bolumSonDurum ?: return
+        bolumDuraklat = true
+        siteOyn?.komut("duraklat")
+        flagKaldir()
+        konumGoster(BolumMantik.konumYazi(gorunenKonum(d), d.sure, true), true)
+    }
+
+    private fun bolumDevamEt() {
+        bolumDuraklat = false
+        siteOyn?.komut("oynat")
+        flagAc()
+        bant.visibility = View.GONE
+        h.removeCallbacks(bantGizle)
+    }
+
+    /** Bir sarma adimi: tekrar hizini sinirla, hedefi/konum yazisini hemen guncelle. */
+    private fun bolumSarAdim(yon: Int, tekrar: Boolean) {
+        val d = bolumSonDurum ?: return
+        if (!bolumHazir() || d.reklam) return
+        val simdi = an()
+        if (!BolumMantik.adimKabul(simdi, bolumSonAdim, tekrar)) return
+        bolumSonAdim = simdi
+        bolumHedef = -1.0          // kullanici sarmasi devam hedefini iptal eder
+        bolumBekleyenDevam = 0
+        bolumDevamDeneme = 0
+        val temel = if (bolumSarHedef >= 0) bolumSarHedef else d.konum
+        val hedef = BolumMantik.sarKonum(temel, yon * BolumMantik.ADIM_SN, d.sure)
+        bolumSarHedef = hedef
+        bolumSarBekliyor = true
+        h.removeCallbacks(bolumSarGorevi)
+        h.postDelayed(bolumSarGorevi, BolumMantik.SAR_GECIKME_MS)
+        konumGoster(BolumMantik.konumYazi(hedef, d.sure, bolumDuraklat), bolumDuraklat)
+    }
+
+    /** Son adimdan 400 ms sonra tek bir sar komutu. */
+    private fun bolumSarGonder() {
+        bolumSarBekliyor = false
+        if (!bolumAcik) return
+        val d = bolumSonDurum ?: return
+        if (d.reklam) return
+        val hedef = bolumSarHedef
+        if (hedef < 0) return
+        bolumSonSar = an()
+        siteOyn?.komut("sar", hedef)
+    }
+
+    /** Konum yazisi mevcut bant gorunumunde; sarmadan 3 sn sonra gizlenir, duraklamada kalir. */
+    private fun konumGoster(metin: String, kalici: Boolean) {
+        if (metin.isEmpty()) return
+        bantNo.visibility = View.GONE
+        bantLogo.visibility = View.GONE
+        bantAd.visibility = View.GONE
+        bantYazi.text = metin
+        bantYazi.visibility = View.VISIBLE
+        bant.visibility = View.VISIBLE
+        h.removeCallbacks(bantGizle)
+        if (!kalici) h.postDelayed(bantGizle, 3000)
+    }
+
+    /** Her ~15 sn (ve cikista) icerik konumu; devam sarmasi yansimadan kucuk konum yazilmaz. */
+    private fun bolumKonumKaydet(zorla: Boolean = false) {
+        if (!bolumAcik) return
+        val v = bolumVideo ?: return
+        val d = bolumSonDurum ?: return
+        if (d.reklam) return
+        val konum = BolumMantik.kayitKonumu(
+            d.konum, bolumSarHedef, bolumHedef, bolumBekleyenDevam, bolumDevamUygulandi,
+        ) ?: return
+        val sn = konum.toInt()
+        if (sn <= 0) return
+        if (!zorla && an() - bolumSonKayit < 15_000L) return
+        bolumSonKayit = an()
+        val p = diziPrefs()
+        val eski = p.getString(SIRA, "").orEmpty().split(',').filter { it.isNotEmpty() }
+        val yeni = BolumMantik.sira(eski, v.id)
+        val e = p.edit().putInt(KONUM + v.id, sn).putString(SIRA, yeni.joinToString(","))
+        for (x in BolumMantik.dusenler(eski, yeni)) e.remove(KONUM + x)
+        e.apply()
+    }
+
+    private fun bolumKonumSil(id: String) {
+        val p = diziPrefs()
+        val eski = p.getString(SIRA, "").orEmpty().split(',').filter { it.isNotEmpty() }
+        val yeni = eski.filter { it != id }
+        p.edit().remove(KONUM + id).putString(SIRA, yeni.joinToString(",")).apply()
+    }
+
+    /** Site durumu geldi: kaldigi yer, konum yazisi, duzenli kayit, bitis. */
+    private fun bolumDurumGuncelle(d: SiteDurumu) {
+        if (!bolumAcik) return
+        bolumSonDurum = d
+        if (d.reklam) {
+            if (bolumDuraklat) {   // sayfa reklam sirasinda duraklatmayi reddetti
+                bolumDuraklat = false
+                bant.visibility = View.GONE
+                h.removeCallbacks(bantGizle)
+                flagAc()
+            }
+            return
+        }
+        if (d.bitti) {
+            bolumBitis()
+            return
+        }
+        // Bekleyen sar komutu varken hedef 2 sn kuraliyla silinmez.
+        if (bolumSarHedef >= 0 && !bolumSarBekliyor &&
+            (Math.abs(d.konum - bolumSarHedef) < 2.5 || an() - bolumSonSar > 2000)
+        ) {
+            bolumSarHedef = -1.0
+        }
+        if (bolumBekleyenDevam > 0 && !bolumDevamUygulandi && d.sure > 0.0 && d.oynuyor) {
+            val hedef = BolumMantik.devamKonumu(bolumBekleyenDevam, d.sure)
+            bolumDevamUygulandi = true
+            if (hedef != null) {
+                bolumHedef = hedef.toDouble()
+                bolumDevamDeneme = 0
+                bolumSonDevam = an()
+                siteOyn?.komut("sar", bolumHedef)
+                konumGoster(BolumMantik.konumYazi(bolumHedef, d.sure, false), false)
+            } else {
+                bolumBekleyenDevam = 0
+            }
+        }
+        // Devam sarmasi reklam/takilma yuzunden kaybolduysa en cok 3 kez daha gonder.
+        if (bolumHedef >= 0 && !bolumDuraklat && d.oynuyor && d.konum < bolumHedef - 5.0 &&
+            an() - bolumSonDevam >= BolumMantik.DEVAM_TEKRAR_MS
+        ) {
+            if (bolumDevamDeneme < BolumMantik.DEVAM_EN_COK) {
+                bolumDevamDeneme++
+                bolumSonDevam = an()
+                siteOyn?.komut("sar", bolumHedef)
+            } else {
+                bolumHedef = -1.0
+            }
+        }
+        if (bolumHedef >= 0 && d.konum >= bolumHedef - 5.0) bolumHedef = -1.0
+        if (bolumDuraklat) {
+            konumGoster(BolumMantik.konumYazi(gorunenKonum(d), d.sure, true), true)
+        } else if (d.oynuyor) {
+            bolumKonumKaydet(zorla = false)
+        }
+    }
+
     /** Video yalnizca resmi YouTube uygulamasinda acilir; gomulu oynatici/WebView yok. */
     private fun youtubeAc() {
         val v = ozetEkrani.seciliVideo() ?: return
@@ -765,7 +1132,12 @@ class MainActivity : Activity() {
             }
             if (soruydu) mesajCiz()
             saglik.tusBasildi()
-            flagAc()
+            if (!(bolumAcik && bolumDuraklat)) flagAc()   // duraklatilmis bolumde ekran uyuyabilir
+        }
+        if (bolumAcik && !sesMi) {
+            // Bolumde yukari/asagi, kanal ve rakam tuslari is yapmaz; ses tuslari sisteme gider.
+            if (e.action == KeyEvent.ACTION_DOWN) bolumTusu(kod, e)
+            return true
         }
         val rakamMi = rakamDegeri(kod) != null
         val yonetilen = rakamMi || kod in YONETILEN
@@ -782,7 +1154,7 @@ class MainActivity : Activity() {
                 kod == KeyEvent.KEYCODE_DPAD_UP || kod == KeyEvent.KEYCODE_CHANNEL_UP -> kanalGit(dairesel(idx, liste.kanallar.size, 1))
                 kod == KeyEvent.KEYCODE_DPAD_DOWN || kod == KeyEvent.KEYCODE_CHANNEL_DOWN -> kanalGit(dairesel(idx, liste.kanallar.size, -1))
                 rakamMi -> rakamGir(rakamDegeri(kod)!!)
-                ozetSecimde() -> youtubeAc()
+                ozetSecimde() -> videoAc()
                 ozetAcik -> ozetSecimeGec()
                 else -> panelAc()
             }
@@ -998,6 +1370,9 @@ class MainActivity : Activity() {
     companion object {
         private const val SAAT = 3_600_000L
         private const val SATIR_DP = 84
+        private const val KONUM = "v_"       // SharedPreferences "dizi": video kimligi -> sn
+        private const val SIRA = "sira"      // en yeni sonda; en cok BolumMantik.EN_FAZLA_KAYIT
+
         private val YONETILEN = setOf(
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_UP,
             KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,

@@ -10,6 +10,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
+import dizi
+
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 OZET = os.path.join(KLASOR, 'ozet.json')
 KANAL = 'UCPe9vNjHF1kEExT5kHwc7aw'
@@ -69,7 +71,7 @@ def siniflandir(baslik):
     return lig, mac, ('%s. Hafta' % h.group(1)) if h else ''
 
 
-def ayristir_feed(veri):
+def ayristir_feed(veri, kanal=KANAL):
     """RSS (bytes) -> [{'id','baslik','tarih'}]. DOCTYPE/ENTITY'li ya da buyuk XML reddedilir."""
     if len(veri) > SINIR or re.search(rb'<!\s*(DOCTYPE|ENTITY)', veri, re.I):
         raise ValueError('xml reddedildi')
@@ -77,8 +79,8 @@ def ayristir_feed(veri):
     cikti = []
     for e in kok.findall('a:entry', NS):
         vid = (e.findtext('yt:videoId', '', NS) or '').strip()
-        kanal = (e.findtext('yt:channelId', '', NS) or '').strip()
-        if kanal != KANAL or not ID_DESENI.match(vid):
+        kanal_id = (e.findtext('yt:channelId', '', NS) or '').strip()
+        if kanal_id != kanal or not ID_DESENI.match(vid):
             continue
         try:
             t = datetime.fromisoformat((e.findtext('a:published', '', NS) or '').strip())
@@ -91,8 +93,9 @@ def ayristir_feed(veri):
     return cikti
 
 
-def uret(eski, girdiler, simdi=None):
-    """eski: onceki ozet.json (dict); girdiler: ayristir_feed ciktilari birlesimi."""
+def uret(eski, girdiler, simdi=None, diziler=None):
+    """eski: onceki ozet.json (dict); girdiler: ayristir_feed ciktilari birlesimi.
+    diziler: hazir dizi ligleri (liste/dizi.py), sona eklenir."""
     onceki = {}
     for lig in (eski or {}).get('ligler', []):
         onceki[lig.get('logo')] = lig.get('videolar', [])
@@ -106,6 +109,7 @@ def uret(eski, girdiler, simdi=None):
                 videolar[g['id']] = {'id': g['id'], 'baslik': s[1], 'alt': s[2], 'tarih': g['tarih']}
         sirali = sorted(videolar.values(), key=lambda v: v['tarih'], reverse=True)[:LIG_BASINA]
         ligler.append({'ad': ad, 'logo': logo, 'videolar': sirali})
+    ligler += list(diziler or [])
     return {'surum': 1,
             'guncelleme': (simdi or datetime.now(timezone.utc)).replace(microsecond=0).isoformat(),
             'ligler': ligler}
@@ -139,14 +143,13 @@ def main():
         except Exception as e:
             print('UYARI: kaynak okunamadi:', url, e, file=sys.stderr)
     if not basarili:
-        print('UYARI: iki kaynak da basarisiz, ozet.json degismedi', file=sys.stderr)
-        return 0
+        print('UYARI: iki mac ozeti kaynagi da basarisiz; ligler eskisi gibi kalir', file=sys.stderr)
     try:
         with open(OZET, encoding='utf-8') as f:
             eski = json.load(f)
     except (OSError, ValueError):
         eski = {}
-    yeni = uret(eski, girdiler)
+    yeni = uret(eski, girdiler, diziler=dizi.uret(eski))
     if yeni['ligler'] != eski.get('ligler'):
         _yaz(OZET, yeni)
         print('ozet.json yazildi')

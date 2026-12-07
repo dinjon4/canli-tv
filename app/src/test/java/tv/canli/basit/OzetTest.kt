@@ -45,6 +45,26 @@ class OzetTest {
         assertEquals(20, OzetAyristirici.ayristir(json(lig("L", "SuperLig", *vs)))!!.ligler[0].videolar.size)
     }
 
+    @Test fun siteVideolariVeDiziLigi() {
+        val v = OzetAyristirici.ayristir(
+            """{"surum":1,"ligler":[{"ad":"Güller ve Günahlar","logo":"KanalD","tur":"dizi","videolar":[""" +
+                """{"id":"kd-44","baslik":"44. Bölüm","site":"https://www.kanald.com.tr/embed/6b1442b9e528f5cae8b0082c"},""" +
+                """{"id":"now-25","baslik":"25. Bölüm","site":"https://www.nowtv.com.tr/Yeralti/bolum/25"},""" +
+                """{"id":"kd-45","baslik":"45. Bölüm","site":"https://evil.example.com/x"},""" +
+                """{"id":"a b","baslik":"Bozuk","site":"https://www.kanald.com.tr/embed/x"},""" +
+                """{"id":"kd-46","baslik":"46. Bölüm"},""" +
+                """{"id":"abcdefghijk","baslik":"YouTube"},""" +
+                """{"id":"abcdefghijl","baslik":"Site null","site":null}]}]}""",
+        )!!
+        val l = v.ligler[0]
+        assertTrue(l.dizi)
+        assertEquals(listOf("kd-44", "now-25", "abcdefghijk", "abcdefghijl"), l.videolar.map { it.id })
+        assertEquals("https://www.kanald.com.tr/embed/6b1442b9e528f5cae8b0082c", l.videolar[0].site)
+        assertNull(l.videolar[2].site)
+        assertNull(l.videolar[3].site)
+        assertFalse(OzetAyristirici.ayristir(json(lig("L", "PremierLig", video("abcdefghijk"))))!!.ligler[0].dizi)
+    }
+
     private fun tv(vararg no: Int) = Liste(no.map { Kanal(it, "K$it", listOf("https://a.example.com/x")) })
 
     @Test fun numaralarSonaEklenir() {

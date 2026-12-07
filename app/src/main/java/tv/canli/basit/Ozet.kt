@@ -6,9 +6,21 @@ import java.time.ZoneId
 
 /** Mac ozeti girisleri icin saf mantik (Android'siz). */
 
-data class OzetVideo(val id: String, val baslik: String, val alt: String, val tarih: String)
+/** site: bolumun yayincinin kendi sayfasi (site oynaticisinda); null ise YouTube'da acilir. */
+data class OzetVideo(
+    val id: String,
+    val baslik: String,
+    val alt: String,
+    val tarih: String,
+    val site: String? = null,
+)
 
-data class OzetLig(val ad: String, val logo: String?, val videolar: List<OzetVideo>)
+data class OzetLig(
+    val ad: String,
+    val logo: String?,
+    val videolar: List<OzetVideo>,
+    val dizi: Boolean = false,
+)
 
 data class OzetVeri(val ligler: List<OzetLig>) {
     /** Videosu olmayan lig gizli. */
@@ -16,7 +28,8 @@ data class OzetVeri(val ligler: List<OzetLig>) {
 }
 
 object OzetAyristirici {
-    private val ID = Regex("[A-Za-z0-9_-]{11}")
+    private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
+    private val SITE_ID = Regex("[A-Za-z0-9_-]{1,40}")
     private val LOGO = Regex("[A-Za-z0-9_-]+")
     private const val LIG_BASINA = 20
 
@@ -39,11 +52,23 @@ object OzetAyristirici {
                     val v = vd.optJSONObject(j) ?: continue
                     val id = v.optString("id", "")
                     val baslik = v.optString("baslik", "").trim()
-                    if (!ID.matches(id) || baslik.isEmpty()) continue
-                    videolar.add(OzetVideo(id, baslik, v.optString("alt", "").trim(), v.optString("tarih", "")))
+                    if (baslik.isEmpty()) continue
+                    val site = (v.opt("site") as? String)?.trim().orEmpty()
+                    if (site.isEmpty()) {
+                        // Site yok: yalniz gercek YouTube kimligi.
+                        if (!YOUTUBE_ID.matches(id)) continue
+                        videolar.add(OzetVideo(id, baslik, v.optString("alt", "").trim(), v.optString("tarih", "")))
+                    } else {
+                        // Bolum sayfasi: izinli https adres + site kimligi.
+                        val izinli = SiteIzni.gecerli(site) ?: continue
+                        if (!SITE_ID.matches(id)) continue
+                        videolar.add(
+                            OzetVideo(id, baslik, v.optString("alt", "").trim(), v.optString("tarih", ""), izinli),
+                        )
+                    }
                     if (videolar.size >= LIG_BASINA) break
                 }
-                ligler.add(OzetLig(ad, logo, videolar))
+                ligler.add(OzetLig(ad, logo, videolar, o.optString("tur", "") == "dizi"))
             }
             OzetVeri(ligler)
         } catch (e: Exception) {

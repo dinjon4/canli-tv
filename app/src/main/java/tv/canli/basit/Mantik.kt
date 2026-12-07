@@ -62,7 +62,10 @@ object ListeAyristirici {
 
 /** Uygulamaya gomulu izinli yayinci alan adlari: liste dosyasi bunlarin disina cikaramaz. */
 object SiteIzni {
-    private val IZINLI = setOf("www.atv.com.tr", "atv.com.tr", "www.nowtv.com.tr", "nowtv.com.tr")
+    private val IZINLI = setOf(
+        "www.atv.com.tr", "atv.com.tr", "www.nowtv.com.tr", "nowtv.com.tr",
+        "www.kanald.com.tr", "kanald.com.tr",
+    )
 
     private fun host(url: String?): String? {
         if (url.isNullOrEmpty()) return null
@@ -98,7 +101,7 @@ object SiteIzni {
     }
 }
 
-/** Sayfadaki betigin (site_oynatici.js) verdigi durum: {v,oyn,rek,t,tam,hata,rza,tik}. */
+/** Sayfadaki betigin (site_oynatici.js) verdigi durum: {v,oyn,rek,t,tam,hata,rza,tik,sure,konum,bitti}. */
 data class SiteDurumu(
     val oynuyor: Boolean,   // icerik ya da reklam oynuyor (duraklamamis, veri var)
     val reklam: Boolean,
@@ -107,6 +110,9 @@ data class SiteDurumu(
     val hata: String,
     val cerezReddedildi: Boolean,
     val oynatTiklandi: Boolean,
+    val sure: Double = 0.0,  // icerik suresi (sn); bilinmiyorsa 0
+    val konum: Double = 0.0, // yalniz icerik konumu (reklam suresi haric)
+    val bitti: Boolean = false,
 ) {
     companion object {
         fun ayristir(metin: String?): SiteDurumu? {
@@ -116,6 +122,7 @@ data class SiteDurumu(
                 SiteDurumu(
                     o.optBoolean("oyn"), o.optBoolean("rek"), o.optDouble("t", 0.0), o.optBoolean("tam"),
                     o.optString("hata", ""), o.optBoolean("rza"), o.optBoolean("tik"),
+                    o.optDouble("sure", 0.0), o.optDouble("konum", 0.0), o.optBoolean("bitti"),
                 )
             } catch (e: Exception) {
                 null
@@ -173,11 +180,105 @@ class SiteSagligi {
         return Karar.YENIDEN_YUKLE
     }
 
+    /** Kullanici duraklatti: bekleme suresine sayilmaz; devam edince yeniden 30 sn hak. */
+    fun mola(simdi: Long) {
+        if (oynadi) {
+            oynamaBasi = simdi
+            sonIlerleme = simdi
+        } else {
+            yuklemeBasi = simdi
+        }
+    }
+
     companion object {
         const val ACILIS_MS = 45_000L
         const val DURMA_MS = 30_000L
         const val KARARLI_MS = 30_000L
     }
+}
+
+/**
+ * Dizi bolum oynatmasinin saf kararlari: kaldigi yerden devam, sarma siniri, sure yazisi,
+ * kayitli konum sirasinin siniri.
+ */
+object BolumMantik {
+    const val EN_AZ_KONUM = 60          // bundan kisa kayit yok sayilir
+    const val SON_KORUMA = 120          // bitise bu kadar kalmissa devam edilmez
+    const val GERI_SN = 10              // devam ederken 10 sn geri
+    const val ADIM_SN = 30.0
+    const val ADIM_ARALIK_MS = 300L      // tus tekrarinda en sik sarma adimi
+    const val SAR_GECIKME_MS = 400L      // son adimdan sonra tek sar komutu
+    const val DEVAM_TEKRAR_MS = 4_000L   // basarisiz devam sarmasini yeniden dene
+    const val DEVAM_EN_COK = 3
+    const val EN_FAZLA_KAYIT = 60
+
+    /** Kayitli konumdan devam edilecek saniye; kurala uymuyorsa null. */
+    fun devamKonumu(kayit: Int, sure: Double): Int? {
+        if (kayit <= EN_AZ_KONUM) return null
+        if (sure <= 0.0) return null
+        if (kayit >= sure - SON_KORUMA) return null
+        return (kayit - GERI_SN).coerceAtLeast(0)
+    }
+
+    /** Ileri/geri sarma: 0 ile icerik suresinin 10 sn oncesi arasinda kalir (kisa videoda 1 sn). */
+    fun sarKonum(konum: Double, fark: Double, sure: Double): Double {
+        val ust = when {
+            sure > 10.0 -> sure - 10.0
+            sure > 0.0 -> (sure - 1.0).coerceAtLeast(0.0)
+            else -> Double.MAX_VALUE
+        }
+        return (konum + fark).coerceIn(0.0, ust)
+    }
+
+    /** Tus tekrari kabul edilsin mi? Ilk basista hemen, tekrarda en cok 300 ms'de bir. */
+    fun adimKabul(simdi: Long, sonAdim: Long, tekrar: Boolean): Boolean =
+        !tekrar || simdi - sonAdim >= ADIM_ARALIK_MS
+
+    /**
+     * Kaydedilecek konum: devam sarmasi henuz uygulanmadiysa null (eski kayit korunur);
+     * sarma hedefi varsa hedef (kucuk konum buyuk kaydi ezmez); yoksa konum.
+     */
+    fun kayitKonumu(
+        konum: Double,
+        sarHedef: Double,
+        devamHedef: Double,
+        bekleyenDevam: Int,
+        devamUygulandi: Boolean,
+    ): Double? {
+        if (bekleyenDevam > 0 && !devamUygulandi) return null
+        val h = when {
+            sarHedef >= 0.0 -> sarHedef
+            devamHedef >= 0.0 -> devamHedef
+            else -> konum
+        }
+        return if (h > 0.0) h else null
+    }
+
+    /** 1:12:05 / 2:17:24 bicimi; saat yoksa 12:05. */
+    fun sureYazi(sn: Int): String {
+        val t = sn.coerceAtLeast(0)
+        val saat = t / 3600
+        val dakika = (t / 60) % 60
+        val saniye = t % 60
+        fun iki(x: Int) = x.toString().padStart(2, '0')
+        return if (saat > 0) "$saat:${iki(dakika)}:${iki(saniye)}" else "$dakika:${iki(saniye)}"
+    }
+
+    /** Duraklatildiysa "❚❚ "; sure biliniyorsa "konum / sure". */
+    fun konumYazi(konum: Double, sure: Double, duraklat: Boolean): String {
+        val k = sureYazi(konum.toInt())
+        val metin = if (sure > 0.0) "$k / ${sureYazi(sure.toInt())}" else k
+        return if (duraklat) "❚❚ $metin" else metin
+    }
+
+    /** id'yi siranin sonuna tasir (en yeni); en fazla [enFazla] tutar. */
+    fun sira(sira: List<String>, id: String, enFazla: Int = EN_FAZLA_KAYIT): List<String> {
+        val yeni = sira.filter { it != id } + id
+        return if (yeni.size > enFazla) yeni.takeLast(enFazla) else yeni
+    }
+
+    /** Sinaradan dusen (konumu silinecek) kimlikler. */
+    fun dusenler(eski: List<String>, yeni: List<String>): List<String> = eski.filter { it !in yeni }
 }
 
 /** n kanalli listede i'den yon (+1/-1) kadar git, sondan basa dairesel. */
