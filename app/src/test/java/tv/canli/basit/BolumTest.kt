@@ -53,9 +53,9 @@ class BolumTest {
     @Test fun kayitKonumuSarmaHedefiniKullanir() {
         assertNull(BolumMantik.kayitKonumu(10.0, -1.0, -1.0, 3700, false))     // sarma uygulanmadi
         assertNull(BolumMantik.kayitKonumu(0.0, -1.0, -1.0, 0, false))
-        assertEquals(3700.0, BolumMantik.kayitKonumu(10.0, 3700.0, -1.0, 0, true), 0.001)
-        assertEquals(3690.0, BolumMantik.kayitKonumu(10.0, -1.0, 3690.0, 3700, true), 0.001)
-        assertEquals(100.0, BolumMantik.kayitKonumu(100.0, -1.0, -1.0, 0, false), 0.001)
+        assertEquals(3700.0, BolumMantik.kayitKonumu(10.0, 3700.0, -1.0, 0, true)!!, 0.001)
+        assertEquals(3690.0, BolumMantik.kayitKonumu(10.0, -1.0, 3690.0, 3700, true)!!, 0.001)
+        assertEquals(100.0, BolumMantik.kayitKonumu(100.0, -1.0, -1.0, 0, false)!!, 0.001)
     }
 
     @Test fun kayitSirasiEnCok60() {
