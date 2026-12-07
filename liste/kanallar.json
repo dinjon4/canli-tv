@@ -33,8 +33,9 @@
   "ad": "Show TV",
   "kaynak_id": "ShowTV.tr",
   "adaylar": [
-   "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv.m3u8",
-   "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv_1080p.m3u8"
+   "https://ciner.daioncdn.net/showtv/showtv.m3u8?ce=3&app=4bc856ef-4c68-4a94-bc87-37dfaaa66558",
+   "https://ciner.daioncdn.net/showtv/showtv.m3u8?app=showtv_web",
+   "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showtv/showtv.m3u8"
   ],
   "logo": "ShowTV"
  },
