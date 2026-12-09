@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-08T16:42:32+00:00",
+ "guncelleme": "2026-12-09T02:37:06+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -30,6 +30,12 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "x7qFSBC9ZNY",
+     "baslik": "Başakşehir - Fenerbahçe",
+     "alt": "14. Hafta",
+     "tarih": "2026-12-08T17:00:06+00:00"
+    },
     {
      "id": "M2c9-dt6K6s",
      "baslik": "Amed SF - Alanyaspor",
