@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-06T22:39:25+00:00",
+ "guncelleme": "2026-12-10T13:30:07+00:00",
  "kanallar": [
   {
    "no": 1,
@@ -15,8 +15,8 @@
    "ad": "ATV",
    "uris": [
     "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
-    "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_480p.m3u8",
-    "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8"
+    "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
+    "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_480p.m3u8"
    ],
    "logo": "ATV",
    "site": "https://www.atv.com.tr/canli-yayin"
@@ -71,6 +71,14 @@
   },
   {
    "no": 8,
+   "ad": "TV8,5",
+   "uris": [
+    "https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3"
+   ],
+   "logo": "TV85"
+  },
+  {
+   "no": 9,
    "ad": "Kanal 7",
    "uris": [
     "https://kanal7-live.daioncdn.net/kanal7/kanal7.m3u8",
@@ -79,7 +87,7 @@
    "logo": "Kanal7"
   },
   {
-   "no": 9,
+   "no": 10,
    "ad": "Beyaz TV",
    "uris": [
     "https://beyaztv-live.daioncdn.net/beyaztv/beyaztv.m3u8",
@@ -88,7 +96,7 @@
    "logo": "BeyazTV"
   },
   {
-   "no": 10,
+   "no": 11,
    "ad": "TRT Haber",
    "uris": [
     "https://tv-trthaber.medya.trt.com.tr/master.m3u8"
@@ -96,7 +104,7 @@
    "logo": "TRTHaber"
   },
   {
-   "no": 11,
+   "no": 12,
    "ad": "NTV",
    "uris": [
     "https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web"
@@ -104,7 +112,7 @@
    "logo": "NTV"
   },
   {
-   "no": 12,
+   "no": 13,
    "ad": "Habertürk",
    "uris": [
     "https://ciner.daioncdn.net/haberturktv/haberturktv.m3u8?app=c98ab0b0-50cc-495b-bb37-778e91f5ff5b&ce=3",
@@ -113,7 +121,7 @@
    "logo": "HaberturkTV"
   },
   {
-   "no": 13,
+   "no": 14,
    "ad": "A Haber",
    "uris": [
     "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8"
@@ -121,7 +129,7 @@
    "logo": "AHaber"
   },
   {
-   "no": 14,
+   "no": 15,
    "ad": "Haber Global",
    "uris": [
     "https://tv.ensonhaber.com/haberglobal/haberglobal.m3u8"
@@ -129,7 +137,7 @@
    "logo": "HaberGlobal"
   },
   {
-   "no": 15,
+   "no": 16,
    "ad": "Halk TV",
    "uris": [
     "https://halktv-live.daioncdn.net/halktv/halktv.m3u8"
@@ -137,7 +145,7 @@
    "logo": "HalkTV"
   },
   {
-   "no": 16,
+   "no": 17,
    "ad": "Sözcü TV",
    "uris": [
     "https://sozcutv-live.daioncdn.net/sozcutv/sozcutv.m3u8"
@@ -145,7 +153,7 @@
    "logo": "SozcuTV"
   },
   {
-   "no": 17,
+   "no": 18,
    "ad": "24 TV",
    "uris": [
     "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8",
@@ -154,7 +162,7 @@
    "logo": "24TV"
   },
   {
-   "no": 18,
+   "no": 19,
    "ad": "Bloomberg HT",
    "uris": [
     "https://ciner.daioncdn.net/bloomberght/bloomberght.m3u8?app=web",
@@ -164,7 +172,7 @@
    "logo": "BloombergHT"
   },
   {
-   "no": 19,
+   "no": 20,
    "ad": "TRT Spor",
    "uris": [
     "https://tv-trtspor1.medya.trt.com.tr/master.m3u8",
