@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-09T16:39:54+00:00",
+ "guncelleme": "2026-12-10T06:53:22+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -30,6 +30,12 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "2tvaVTrc7NM",
+     "baslik": "Trabzonspor - Çorum FK",
+     "alt": "14. Hafta",
+     "tarih": "2026-12-09T17:00:02+00:00"
+    },
     {
      "id": "z6GIOJL7Jo8",
      "baslik": "Beşiktaş - Samsunspor",
@@ -227,6 +233,13 @@
    "tur": "dizi",
    "videolar": [
     {
+     "id": "now-26",
+     "baslik": "26. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/26"
+    },
+    {
      "id": "now-25",
      "baslik": "25. Bölüm",
      "alt": "",
@@ -358,13 +371,6 @@
      "alt": "",
      "tarih": "",
      "site": "https://www.nowtv.com.tr/Yeralti/bolum/7"
-    },
-    {
-     "id": "now-6",
-     "baslik": "6. Bölüm",
-     "alt": "",
-     "tarih": "",
-     "site": "https://www.nowtv.com.tr/Yeralti/bolum/6"
     }
    ]
   },
