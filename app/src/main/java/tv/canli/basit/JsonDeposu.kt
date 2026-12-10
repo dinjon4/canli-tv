@@ -20,6 +20,15 @@ class JsonDeposu<T : Any>(
 ) {
     private val dosya = File(ctx.filesDir, ad)
 
+    /** Uygulamanin son kurulum/guncelleme zamani; alinamazsa 0 (davranis degismez). */
+    private val kurulumZamani: Long by lazy {
+        try {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
+        } catch (e: Exception) {
+            0L
+        }
+    }
+
     /** Onbellek gecerliyse o, degilse assets; ikisi de gecersizse null. */
     fun yukle(): T? {
         try {
@@ -34,8 +43,12 @@ class JsonDeposu<T : Any>(
         }
     }
 
-    /** Son basarili indirme zamani (dosya yasi); yoksa 0. */
-    fun sonIndirme(): Long = if (dosya.exists()) dosya.lastModified() else 0L
+    /** Son basarili indirme zamani (dosya yasi); yoksa 0. Dosya guncellemeden eskiyse 0 doner. */
+    fun sonIndirme(): Long {
+        if (!dosya.exists()) return 0L
+        val son = dosya.lastModified()
+        return if (son < kurulumZamani) 0L else son
+    }
 
     /** Arka plan is parcacigindan cagrilir. Gecerli icerik inmisse kaydeder ve dondurur; yoksa null. */
     fun indir(): T? {
