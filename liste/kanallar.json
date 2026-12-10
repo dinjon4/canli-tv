@@ -73,6 +73,15 @@
  },
  {
   "no": 8,
+  "ad": "TV8,5",
+  "kaynak_id": "TV85.tr",
+  "adaylar": [
+   "https://tv8.daioncdn.net/tv8bucuk/tv8bucuk.m3u8?app=tv8bucuk_web&ce=3"
+  ],
+  "logo": "TV85"
+ },
+ {
+  "no": 9,
   "ad": "Kanal 7",
   "kaynak_id": "Kanal7.tr",
   "adaylar": [
@@ -81,7 +90,7 @@
   "logo": "Kanal7"
  },
  {
-  "no": 9,
+  "no": 10,
   "ad": "Beyaz TV",
   "kaynak_id": "BeyazTV.tr",
   "adaylar": [
@@ -90,7 +99,7 @@
   "logo": "BeyazTV"
  },
  {
-  "no": 10,
+  "no": 11,
   "ad": "TRT Haber",
   "kaynak_id": "TRTHaber.tr",
   "adaylar": [
@@ -99,7 +108,7 @@
   "logo": "TRTHaber"
  },
  {
-  "no": 11,
+  "no": 12,
   "ad": "NTV",
   "kaynak_id": "NTV.tr",
   "adaylar": [
@@ -108,7 +117,7 @@
   "logo": "NTV"
  },
  {
-  "no": 12,
+  "no": 13,
   "ad": "Habertürk",
   "kaynak_id": "HaberturkTV.tr",
   "adaylar": [
@@ -118,7 +127,7 @@
   "logo": "HaberturkTV"
  },
  {
-  "no": 13,
+  "no": 14,
   "ad": "A Haber",
   "kaynak_id": "AHaber.tr",
   "adaylar": [
@@ -127,7 +136,7 @@
   "logo": "AHaber"
  },
  {
-  "no": 14,
+  "no": 15,
   "ad": "Haber Global",
   "kaynak_id": "HaberGlobal.tr",
   "adaylar": [
@@ -136,7 +145,7 @@
   "logo": "HaberGlobal"
  },
  {
-  "no": 15,
+  "no": 16,
   "ad": "Halk TV",
   "kaynak_id": "HalkTV.tr",
   "adaylar": [
@@ -145,7 +154,7 @@
   "logo": "HalkTV"
  },
  {
-  "no": 16,
+  "no": 17,
   "ad": "Sözcü TV",
   "kaynak_id": "SozcuTV.tr",
   "adaylar": [
@@ -154,7 +163,7 @@
   "logo": "SozcuTV"
  },
  {
-  "no": 17,
+  "no": 18,
   "ad": "24 TV",
   "kaynak_id": "24TV.tr",
   "adaylar": [
@@ -164,7 +173,7 @@
   "logo": "24TV"
  },
  {
-  "no": 18,
+  "no": 19,
   "ad": "Bloomberg HT",
   "kaynak_id": "BloombergHT.tr",
   "adaylar": [
@@ -174,7 +183,7 @@
   "logo": "BloombergHT"
  },
  {
-  "no": 19,
+  "no": 20,
   "ad": "TRT Spor",
   "kaynak_id": "TRTSpor.tr",
   "adaylar": [
