@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-10T06:53:22+00:00",
+ "guncelleme": "2026-12-11T00:09:28+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -30,6 +30,12 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "2xP2EMR1-vc",
+     "baslik": "Kasımpaşa - Göztepe",
+     "alt": "14. Hafta",
+     "tarih": "2026-12-10T17:00:13+00:00"
+    },
     {
      "id": "2tvaVTrc7NM",
      "baslik": "Trabzonspor - Çorum FK",
