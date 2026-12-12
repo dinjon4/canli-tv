@@ -1,5 +1,5 @@
 /* Canli TV: yayincinin kendi canli yayin / bolum sayfasini, kendi oynaticisiyla tam ekran gosterir.
- * Yalniz sayfadaki oynaticiyi kullanir: yayin adresi cikarilmaz, reklamlar oynaticinin icinde aynen oynar.
+ * Yalniz sayfadaki oynaticiyi kullanir: yayin adresi cikarilmaz; reklamlar yalniz Kanal D sayfalarinda engellenir.
  * Birden cok kez enjekte edilebilir (idempotent): ikinci kez yalniz bir tur calistirir.
  * Uygulama durumu evaluateJavascript("window.__ctv.durum()") ile okur, komutlari "window.__ctv.komut()" ile verir. */
 (function () {

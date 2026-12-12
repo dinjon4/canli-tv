@@ -2,6 +2,7 @@ package tv.canli.basit
 
 import android.content.Context
 import android.graphics.Color
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Message
 import android.util.Log
@@ -21,10 +22,13 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Yayincinin kendi sayfasini ve kendi oynaticisini tek bir WebView'da tam ekran gosterir.
- * Kanal/site bilgisi tutmaz: bir adres + geri cagrilar. Yayin adresi cikarilmaz, reklam engellenmez.
+ * Kanal/site bilgisi tutmaz: bir adres + geri cagrilar. Yayin adresi cikarilmaz; reklamlar yalniz
+ * Kanal D sayfalarinda (kanald.com.tr) engellenir, diger sitelerde hicbir istek degistirilmez.
  * Ayni anda en fazla bir ornek yasar; kapat() her seyi (WebView dahil) yok eder. WebView hicbir zaman
  * odak almaz, tuslar Activity'de kalir. Her metot ana is parcacigindan cagrilir.
  */
@@ -39,6 +43,9 @@ class SiteOynatici(
     }
 
     private var wv: WebView? = null
+
+    /** shouldInterceptRequest arka is parcacigindan okur: @Volatile. */
+    @Volatile
     private var adres = ""
     private val betik: String =
         ctx.assets.open(BETIK).bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -121,6 +128,28 @@ class SiteOynatici(
     }
 
     private val istemci = object : WebViewClient() {
+        /**
+         * Yalniz Kanal D sayfalarinda reklam alan adlarini bos 404 ile engeller; diger her site ve
+         * istek icin null doner (davranis degismez). Arka is parcaciginda calisir: wv/gorunum yok.
+         */
+        override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+            try {
+                val sayfa = Uri.parse(adres).host
+                if (sayfa != "kanald.com.tr" && sayfa != "www.kanald.com.tr") return null
+                val host = request?.url?.host ?: return null
+                val reklam = REKLAM_ALANLARI.any { host == it || host.endsWith(".$it") }
+                if (!reklam) return null
+                val toplam = reklamSayaci.incrementAndGet()
+                if (toplam == 1 || toplam % 50 == 0) gunluk("reklam engellendi " + toplam + " " + host)
+                return WebResourceResponse(
+                    "text/plain", "utf-8", 404, "Not Found", emptyMap(),
+                    ByteArrayInputStream(ByteArray(0)),
+                )
+            } catch (e: Throwable) {
+                return null
+            }
+        }
+
         /** Ana cerceve yalnizca sitenin kendi alan adlarinda gezer; baska her sey engellenir. */
         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
             if (request == null) return true
@@ -248,6 +277,17 @@ class SiteOynatici(
         const val TAG = "CanliSite"
         private const val BETIK = "site_oynatici.js"
         private val KOMUTLAR = setOf("duraklat", "oynat", "sar")
+
+        /** Yalniz Kanal D sayfalarinda engellenen reklam alan adlari; oynatici (dailymotion) serbest. */
+        private val REKLAM_ALANLARI = setOf(
+            "imasdk.googleapis.com",
+            "doubleclick.net",
+            "googlesyndication.com",
+            "2mdn.net",
+            "tremorhub.com",
+            "smartadserver.com",
+        )
+        private val reklamSayaci = AtomicInteger(0)
         private const val UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
 
