@@ -1,11 +1,35 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-11T00:09:28+00:00",
+ "guncelleme": "2026-12-13T00:07:14+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "6t1cAKoKSwA",
+     "baslik": "Manchester City - Chelsea",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-12T20:15:13+00:00"
+    },
+    {
+     "id": "_o3dCAR1dFY",
+     "baslik": "Ipswich Town - Newcastle",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-12T18:33:52+00:00"
+    },
+    {
+     "id": "NcUz2wisxRE",
+     "baslik": "Fulham - Brentford",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-12T17:44:48+00:00"
+    },
+    {
+     "id": "WoTnEBEPvZY",
+     "baslik": "Liverpool - Leeds United",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-12T17:33:02+00:00"
+    },
     {
      "id": "HyQNwcYk8o8",
      "baslik": "Tottenham - Arsenal",
@@ -91,6 +115,13 @@
    "logo": "KanalD",
    "tur": "dizi",
    "videolar": [
+    {
+     "id": "kd-45",
+     "baslik": "45. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6b1dab52c11bb4bff5ad6af6"
+    },
     {
      "id": "kd-44",
      "baslik": "44. Bölüm",
@@ -223,13 +254,6 @@
      "alt": "",
      "tarih": "",
      "site": "https://www.kanald.com.tr/embed/69eb32a22e1ebe9b5e9b8881"
-    },
-    {
-     "id": "kd-25",
-     "baslik": "25. Bölüm",
-     "alt": "",
-     "tarih": "",
-     "site": "https://www.kanald.com.tr/embed/69e0b8cf2e1ebe9b5e9b8253"
     }
    ]
   },
