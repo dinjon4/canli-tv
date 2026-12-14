@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-14T05:04:37+00:00",
+ "guncelleme": "2026-12-14T22:35:47+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -72,6 +72,12 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "O6rzl797I_Y",
+     "baslik": "Çorum FK - Amed SF",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-14T17:12:46+00:00"
+    },
     {
      "id": "2xP2EMR1-vc",
      "baslik": "Kasımpaşa - Göztepe",
@@ -427,6 +433,12 @@
    "logo": "TRT1",
    "tur": "dizi",
    "videolar": [
+    {
+     "id": "NbndzuHLKKU",
+     "baslik": "14. Bölüm",
+     "alt": "",
+     "tarih": "2026-12-14T21:18:14+00:00"
+    },
     {
      "id": "HWabK42QbY0",
      "baslik": "13. Bölüm",
