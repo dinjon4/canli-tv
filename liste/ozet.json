@@ -1,11 +1,17 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-14T22:35:47+00:00",
+ "guncelleme": "2026-12-15T16:48:42+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "mWdzI_ae2Ak",
+     "baslik": "Hull City - Tottenham",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-14T23:06:15+00:00"
+    },
     {
      "id": "0TPEzWaMNa4",
      "baslik": "Crystal Palace - Manchester United",
@@ -72,6 +78,18 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "QdNEsVpuxgE",
+     "baslik": "Alanyaspor - Samsunspor",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-15T15:00:40+00:00"
+    },
+    {
+     "id": "Ou3permDqn0",
+     "baslik": "Erzurumspor - Kasımpaşa",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-15T12:09:52+00:00"
+    },
     {
      "id": "O6rzl797I_Y",
      "baslik": "Çorum FK - Amed SF",
