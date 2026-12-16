@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-16T08:03:42+00:00",
+ "guncelleme": "2026-12-16T18:56:16+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -78,6 +78,30 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "Z0YQ64-aslg",
+     "baslik": "Fenerbahçe - Trabzonspor",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-16T16:20:32+00:00"
+    },
+    {
+     "id": "s3XtTu0SwPQ",
+     "baslik": "Göztepe - Konyaspor",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-16T16:00:28+00:00"
+    },
+    {
+     "id": "xX5kBwaFVWw",
+     "baslik": "Çaykur Rizespor - Başakşehir",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-16T15:00:04+00:00"
+    },
+    {
+     "id": "Iv1N1W5IZ0A",
+     "baslik": "Kocaelispor - Gençlerbirliği",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-16T11:30:22+00:00"
+    },
     {
      "id": "-pNKV5JE3ic",
      "baslik": "Eyüpspor - Galatasaray",
