@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-15T16:48:42+00:00",
+ "guncelleme": "2026-12-16T08:03:42+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -78,6 +78,12 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "-pNKV5JE3ic",
+     "baslik": "Eyüpspor - Galatasaray",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-15T17:00:39+00:00"
+    },
     {
      "id": "QdNEsVpuxgE",
      "baslik": "Alanyaspor - Samsunspor",
