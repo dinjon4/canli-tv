@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-17T00:56:41+00:00",
+ "guncelleme": "2026-12-17T19:44:59+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -78,6 +78,12 @@
    "ad": "Süper Lig Özetleri",
    "logo": "SuperLig",
    "videolar": [
+    {
+     "id": "Y0THacKL1t0",
+     "baslik": "Gaziantep FK - Beşiktaş",
+     "alt": "15. Hafta",
+     "tarih": "2026-12-17T17:00:02+00:00"
+    },
     {
      "id": "Z0YQ64-aslg",
      "baslik": "Fenerbahçe - Trabzonspor",
