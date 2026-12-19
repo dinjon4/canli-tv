@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-19T21:15:34+00:00",
+ "guncelleme": "2026-12-19T23:54:02+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -224,6 +224,13 @@
    "tur": "dizi",
    "videolar": [
     {
+     "id": "kd-46",
+     "baslik": "46. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.kanald.com.tr/embed/6b26c88cd07ff2910033f309"
+    },
+    {
      "id": "kd-45",
      "baslik": "45. Bölüm",
      "alt": "",
@@ -355,13 +362,6 @@
      "alt": "",
      "tarih": "",
      "site": "https://www.kanald.com.tr/embed/69f66a78592b2cb39c7f1348"
-    },
-    {
-     "id": "kd-26",
-     "baslik": "26. Bölüm",
-     "alt": "",
-     "tarih": "",
-     "site": "https://www.kanald.com.tr/embed/69eb32a22e1ebe9b5e9b8881"
     }
    ]
   },
