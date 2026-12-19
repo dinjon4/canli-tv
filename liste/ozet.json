@@ -1,11 +1,23 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-17T19:44:59+00:00",
+ "guncelleme": "2026-12-19T17:38:53+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "Sb7D9DFGZfE",
+     "baslik": "Bournemouth - Coventry",
+     "alt": "16. Hafta",
+     "tarih": "2026-12-19T17:14:20+00:00"
+    },
+    {
+     "id": "swAOzeCnSRI",
+     "baslik": "Brentford - Newcastle",
+     "alt": "16. Hafta",
+     "tarih": "2026-12-19T15:09:42+00:00"
+    },
     {
      "id": "mWdzI_ae2Ak",
      "baslik": "Hull City - Tottenham",
