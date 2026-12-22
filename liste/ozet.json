@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-22T11:34:09+00:00",
+ "guncelleme": "2026-12-22T19:18:01+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -133,6 +133,24 @@
    "logo": "SuperLig",
    "videolar": [
     {
+     "id": "_NuSvkHZY5Y",
+     "baslik": "Galatasaray - Alanyaspor",
+     "alt": "16. Hafta",
+     "tarih": "2026-12-22T14:44:12+00:00"
+    },
+    {
+     "id": "Pj6tho4Mgl4",
+     "baslik": "Başakşehir - Erzurumspor FK",
+     "alt": "16. Hafta",
+     "tarih": "2026-12-22T14:44:09+00:00"
+    },
+    {
+     "id": "7oXm7ErApV4",
+     "baslik": "Konyaspor - Eyüpspor",
+     "alt": "16. Hafta",
+     "tarih": "2026-12-22T14:44:04+00:00"
+    },
+    {
      "id": "v_hyJUOou6k",
      "baslik": "Amed SF - Göztepe",
      "alt": "16. Hafta",
@@ -233,24 +251,6 @@
      "baslik": "Başakşehir - Fenerbahçe",
      "alt": "14. Hafta",
      "tarih": "2026-12-08T17:00:06+00:00"
-    },
-    {
-     "id": "M2c9-dt6K6s",
-     "baslik": "Amed SF - Alanyaspor",
-     "alt": "14. Hafta",
-     "tarih": "2026-12-08T14:00:35+00:00"
-    },
-    {
-     "id": "gFYiOoND5xI",
-     "baslik": "Konyaspor - Gaziantep FK",
-     "alt": "14. Hafta",
-     "tarih": "2026-12-08T12:00:04+00:00"
-    },
-    {
-     "id": "WXr3Tz3ki1o",
-     "baslik": "Galatasaray - Çaykur Rizespor",
-     "alt": "14. Hafta",
-     "tarih": "2026-12-07T18:00:22+00:00"
     }
    ]
   },
