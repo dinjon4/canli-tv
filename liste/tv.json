@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-19T06:36:36+00:00",
+ "guncelleme": "2026-12-22T07:41:45+00:00",
  "kanallar": [
   {
    "no": 1,
@@ -16,7 +16,7 @@
    "uris": [
     "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_720p.m3u8",
     "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv.m3u8",
-    "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_480p.m3u8"
+    "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8"
    ],
    "logo": "ATV",
    "site": "https://www.atv.com.tr/canli-yayin"
@@ -156,7 +156,8 @@
    "no": 18,
    "ad": "24 TV",
    "uris": [
-    "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8"
+    "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8",
+    "https://tv.ensonhaber.com/tv24/tv24.m3u8"
    ],
    "logo": "24TV"
   },
