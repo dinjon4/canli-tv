@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-22T07:41:45+00:00",
+ "guncelleme": "2026-12-24T07:36:12+00:00",
  "kanallar": [
   {
    "no": 1,
@@ -156,8 +156,7 @@
    "no": 18,
    "ad": "24 TV",
    "uris": [
-    "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8",
-    "https://tv.ensonhaber.com/tv24/tv24.m3u8"
+    "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8"
    ],
    "logo": "24TV"
   },
