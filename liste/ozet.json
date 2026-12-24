@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-24T01:28:37+00:00",
+ "guncelleme": "2026-12-24T16:29:37+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -133,6 +133,12 @@
    "logo": "SuperLig",
    "videolar": [
     {
+     "id": "pJHNTiY2zJU",
+     "baslik": "Trabzonspor - Kocaelispor",
+     "alt": "16. Hafta",
+     "tarih": "2026-12-24T15:30:06+00:00"
+    },
+    {
      "id": "9DG2baelWgA",
      "baslik": "Beşiktaş - Çaykur Rizespor",
      "alt": "16. Hafta",
@@ -245,12 +251,6 @@
      "baslik": "Trabzonspor - Çorum FK",
      "alt": "14. Hafta",
      "tarih": "2026-12-09T17:00:02+00:00"
-    },
-    {
-     "id": "z6GIOJL7Jo8",
-     "baslik": "Beşiktaş - Samsunspor",
-     "alt": "14. Hafta",
-     "tarih": "2026-12-09T15:00:32+00:00"
     }
    ]
   },
