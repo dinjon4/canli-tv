@@ -1,6 +1,6 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-23T20:40:14+00:00",
+ "guncelleme": "2026-12-24T01:28:37+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
@@ -407,6 +407,13 @@
    "tur": "dizi",
    "videolar": [
     {
+     "id": "now-28",
+     "baslik": "28. Bölüm",
+     "alt": "",
+     "tarih": "",
+     "site": "https://www.nowtv.com.tr/Yeralti/bolum/28"
+    },
+    {
      "id": "now-27",
      "baslik": "27. Bölüm",
      "alt": "",
@@ -538,13 +545,6 @@
      "alt": "",
      "tarih": "",
      "site": "https://www.nowtv.com.tr/Yeralti/bolum/9"
-    },
-    {
-     "id": "now-8",
-     "baslik": "8. Bölüm",
-     "alt": "",
-     "tarih": "",
-     "site": "https://www.nowtv.com.tr/Yeralti/bolum/8"
     }
    ]
   },
