@@ -1,11 +1,17 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-24T16:29:37+00:00",
+ "guncelleme": "2026-12-26T16:22:42+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "ZQvalA27sKs",
+     "baslik": "Aston Villa - Leeds United",
+     "alt": "17. Hafta",
+     "tarih": "2026-12-26T15:15:13+00:00"
+    },
     {
      "id": "dvUFs4HhbY4",
      "baslik": "Chelsea - Aston Villa",
@@ -119,12 +125,6 @@
      "baslik": "Newcastle - Sunderland",
      "alt": "14. Hafta",
      "tarih": "2026-12-06T17:34:17+00:00"
-    },
-    {
-     "id": "-hSIMXMXE3I",
-     "baslik": "Everton - Fulham",
-     "alt": "14. Hafta",
-     "tarih": "2026-12-06T16:33:59+00:00"
     }
    ]
   },
