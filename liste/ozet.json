@@ -1,11 +1,23 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-27T00:45:30+00:00",
+ "guncelleme": "2026-12-27T19:44:42+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "WGWJkCJ6ONs",
+     "baslik": "Manchester United - Nottingham Forest",
+     "alt": "17. Hafta",
+     "tarih": "2026-12-27T19:00:10+00:00"
+    },
+    {
+     "id": "T0aiMPziPwM",
+     "baslik": "Coventry City - Chelsea",
+     "alt": "17. Hafta",
+     "tarih": "2026-12-27T16:45:47+00:00"
+    },
     {
      "id": "Mr4RnVpBJ_c",
      "baslik": "Newcastle United - Manchester City",
@@ -113,18 +125,6 @@
      "baslik": "Crystal Palace - Manchester United",
      "alt": "15. Hafta",
      "tarih": "2026-12-13T21:25:08+00:00"
-    },
-    {
-     "id": "Cttq6gKldOw",
-     "baslik": "Sunderland - Nottingham Forest",
-     "alt": "15. Hafta",
-     "tarih": "2026-12-13T20:02:45+00:00"
-    },
-    {
-     "id": "8s_bMMn4FHs",
-     "baslik": "Coventry - Aston Villa",
-     "alt": "15. Hafta",
-     "tarih": "2026-12-13T19:24:53+00:00"
     }
    ]
   },
