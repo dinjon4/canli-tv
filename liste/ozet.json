@@ -1,11 +1,29 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-29T01:52:30+00:00",
+ "guncelleme": "2026-12-29T23:35:24+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "KaKO68Cimrc",
+     "baslik": "Everton - Manchester City",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-29T22:31:45+00:00"
+    },
+    {
+     "id": "qNVrnxzLZuI",
+     "baslik": "Hull City - Leeds United",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-29T21:54:20+00:00"
+    },
+    {
+     "id": "Ws4uYdDMM3c",
+     "baslik": "Tottenham - Brighton",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-29T21:52:21+00:00"
+    },
     {
      "id": "14iDydXzDwc",
      "baslik": "Crystal Palace - Arsenal",
@@ -107,24 +125,6 @@
      "baslik": "Manchester City - Hull City",
      "alt": "16. Hafta",
      "tarih": "2026-12-19T18:05:52+00:00"
-    },
-    {
-     "id": "Sb7D9DFGZfE",
-     "baslik": "Bournemouth - Coventry",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-19T17:14:20+00:00"
-    },
-    {
-     "id": "swAOzeCnSRI",
-     "baslik": "Brentford - Newcastle",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-19T15:09:42+00:00"
-    },
-    {
-     "id": "mWdzI_ae2Ak",
-     "baslik": "Hull City - Tottenham",
-     "alt": "15. Hafta",
-     "tarih": "2026-12-14T23:06:15+00:00"
     }
    ]
   },
