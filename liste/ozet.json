@@ -1,11 +1,53 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-30T21:21:25+00:00",
+ "guncelleme": "2026-12-31T02:41:05+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "ZuXfr4noRy0",
+     "baslik": "Ipswich Town - Chelsea",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-30T22:58:16+00:00"
+    },
+    {
+     "id": "hMjKNRK3rtk",
+     "baslik": "Aston Villa - Liverpool",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-30T22:36:27+00:00"
+    },
+    {
+     "id": "uM3S2gZis80",
+     "baslik": "Coventry City - Brentford",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-30T22:23:41+00:00"
+    },
+    {
+     "id": "NLwxnHCaTDI",
+     "baslik": "Newcastle - Nottingham Forest",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-30T22:09:52+00:00"
+    },
+    {
+     "id": "DQim14fPyKQ",
+     "baslik": "Fulham - Arsenal",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-30T22:06:51+00:00"
+    },
+    {
+     "id": "ooBMXqNYmR4",
+     "baslik": "Crystal Palace - Bournemouth",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-30T21:48:05+00:00"
+    },
+    {
+     "id": "7dC4TWagDw8",
+     "baslik": "Manchester United - Sunderland",
+     "alt": "18. Hafta",
+     "tarih": "2026-12-30T21:36:47+00:00"
+    },
     {
      "id": "KaKO68Cimrc",
      "baslik": "Everton - Manchester City",
@@ -83,48 +125,6 @@
      "baslik": "Aston Villa - Leeds United",
      "alt": "17. Hafta",
      "tarih": "2026-12-26T15:15:13+00:00"
-    },
-    {
-     "id": "dvUFs4HhbY4",
-     "baslik": "Chelsea - Aston Villa",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-21T23:42:45+00:00"
-    },
-    {
-     "id": "vpHAeYmJoF8",
-     "baslik": "Arsenal - Manchester United",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-20T19:31:12+00:00"
-    },
-    {
-     "id": "r7HU_MQvopA",
-     "baslik": "Nottingham Forest - Everton",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-20T16:48:55+00:00"
-    },
-    {
-     "id": "UnNRNywHuCA",
-     "baslik": "Brighton - Ipswich Town",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-20T16:45:36+00:00"
-    },
-    {
-     "id": "bDykQUyYzFY",
-     "baslik": "Liverpool - Tottenham",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-19T20:26:00+00:00"
-    },
-    {
-     "id": "d528pERfTk0",
-     "baslik": "Leeds United - Fulham",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-19T18:08:20+00:00"
-    },
-    {
-     "id": "UB22HcylNeU",
-     "baslik": "Manchester City - Hull City",
-     "alt": "16. Hafta",
-     "tarih": "2026-12-19T18:05:52+00:00"
     }
    ]
   },
