@@ -1,11 +1,17 @@
 {
  "surum": 1,
- "guncelleme": "2026-12-31T02:41:05+00:00",
+ "guncelleme": "2027-01-02T11:28:05+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "J-GGZ9A_NHE",
+     "baslik": "Leeds United - Everton",
+     "alt": "19. Hafta",
+     "tarih": "2027-01-01T23:03:03+00:00"
+    },
     {
      "id": "ZuXfr4noRy0",
      "baslik": "Ipswich Town - Chelsea",
@@ -119,12 +125,6 @@
      "baslik": "Fulham - Brighton",
      "alt": "17. Hafta",
      "tarih": "2026-12-26T17:31:21+00:00"
-    },
-    {
-     "id": "ZQvalA27sKs",
-     "baslik": "Aston Villa - Leeds United",
-     "alt": "17. Hafta",
-     "tarih": "2026-12-26T15:15:13+00:00"
     }
    ]
   },
