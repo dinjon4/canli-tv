@@ -1,11 +1,47 @@
 {
  "surum": 1,
- "guncelleme": "2027-01-02T11:28:05+00:00",
+ "guncelleme": "2027-01-02T18:22:35+00:00",
  "ligler": [
   {
    "ad": "Premier Lig Özetleri",
    "logo": "PremierLig",
    "videolar": [
+    {
+     "id": "PbVBa00Lns0",
+     "baslik": "Sunderland - Hull City",
+     "alt": "19. Hafta",
+     "tarih": "2027-01-02T17:58:48+00:00"
+    },
+    {
+     "id": "DtY4QSXLbws",
+     "baslik": "Brentford - Crystal Palace",
+     "alt": "19. Hafta",
+     "tarih": "2027-01-02T17:33:08+00:00"
+    },
+    {
+     "id": "pD0v2u8Fp30",
+     "baslik": "Arsenal - Ipswich Town",
+     "alt": "19. Hafta",
+     "tarih": "2027-01-02T17:30:33+00:00"
+    },
+    {
+     "id": "DljGP7SueEE",
+     "baslik": "Liverpool - Coventry City",
+     "alt": "19. Hafta",
+     "tarih": "2027-01-02T17:27:41+00:00"
+    },
+    {
+     "id": "FMv9RjHuwl8",
+     "baslik": "Nottingham Forest - Fulham",
+     "alt": "19. Hafta",
+     "tarih": "2027-01-02T17:11:14+00:00"
+    },
+    {
+     "id": "OtG_zmLcfR4",
+     "baslik": "Brighton - Manchester United",
+     "alt": "19. Hafta",
+     "tarih": "2027-01-02T14:39:43+00:00"
+    },
     {
      "id": "J-GGZ9A_NHE",
      "baslik": "Leeds United - Everton",
@@ -89,42 +125,6 @@
      "baslik": "Coventry City - Chelsea",
      "alt": "17. Hafta",
      "tarih": "2026-12-27T16:45:47+00:00"
-    },
-    {
-     "id": "Mr4RnVpBJ_c",
-     "baslik": "Newcastle United - Manchester City",
-     "alt": "17. Hafta",
-     "tarih": "2026-12-26T22:48:35+00:00"
-    },
-    {
-     "id": "wNY9zpM1nwA",
-     "baslik": "Hull City - Liverpool",
-     "alt": "17. Hafta",
-     "tarih": "2026-12-26T20:16:04+00:00"
-    },
-    {
-     "id": "O3Y2HyFY46g",
-     "baslik": "Everton - Sunderland",
-     "alt": "17. Hafta",
-     "tarih": "2026-12-26T18:12:35+00:00"
-    },
-    {
-     "id": "00bl_i1t9Bw",
-     "baslik": "Ipswich Town - Brentford",
-     "alt": "17. Hafta",
-     "tarih": "2026-12-26T18:07:15+00:00"
-    },
-    {
-     "id": "kLdksEc6tlI",
-     "baslik": "Tottenham - Bournemouth",
-     "alt": "17. Hafta",
-     "tarih": "2026-12-26T17:35:08+00:00"
-    },
-    {
-     "id": "gBLfsHLIyo4",
-     "baslik": "Fulham - Brighton",
-     "alt": "17. Hafta",
-     "tarih": "2026-12-26T17:31:21+00:00"
     }
    ]
   },
